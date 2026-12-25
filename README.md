@@ -81,6 +81,6 @@ Every push to `main` that passes the checks publishes the static version to GitH
 
 ### Optional server version
 
-The repository also holds Netlify functions for saved accounts and for answers by Claude. Neither is part of the live app. The storage rules are covered by tests, but accounts have not been used in production.
+The repository also holds Netlify functions for saved accounts and for answers by a language model. Neither is part of the live app. The storage rules are covered by tests, but accounts have not been used in production.
 
-To run it, import the repository in Netlify and turn on Identity for accounts. For Claude, set `ASK_AI=on` before building; each answer uses Netlify credits. Questions are limited to 6 a minute, 10 a day for the site and 5 a day for each visitor. `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` change the daily numbers.
+To run it, import the repository in Netlify and turn on Identity for accounts. For the language model, set `ASK_AI=on` before building; each answer uses Netlify credits. Questions are limited to 6 a minute, 10 a day for the site and 5 a day for each visitor. `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` change the daily numbers.

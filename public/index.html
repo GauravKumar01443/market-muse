@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Muse</title>
+<meta name="description" content="See what a creative studio really keeps from each client, video and campaign.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f6f6f6">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home">Market Muse</a>
+  <nav aria-label="Sections" id="nav">
+    <a href="#overview">Overview</a><a href="#clients">Clients</a><a href="#production">Production</a><a href="#campaigns">Campaigns</a><a href="#budget">Budget</a><a href="#ask">Ask</a><a href="#report">Report</a><a href="#data">Data</a>
+  </nav>
+  <button type="button" id="accBtn" class="noprint" hidden>Sign in</button>
+</header>
+<div class="bar">
+  <p id="source"></p>
+  <div class="controls global">
+    <label>Period <select id="period"></select></label>
+    <button type="button" id="openSettings">Assumptions</button>
+  </div>
+</div>
+<main id="view" tabindex="-1"></main>
+<div id="tip" role="status" hidden></div>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <form method="dialog">
+    <h2 id="setTitle">Assumptions</h2>
+    <label>Value of your own time <span class="field"><input id="sRate" type="number" min="0" max="1000" step="1" required> € per hour</span></label>
+    <label>Target project margin <span class="field"><input id="sTarget" type="number" min="0" max="90" step="1" required> %</span></label>
+    <label>Clients’ product margin <span class="field"><input id="sGross" type="number" min="1" max="100" step="1" required> %</span><small>What a brand keeps from each sale before marketing. It sets the break-even point for campaigns.</small></label>
+    <label class="check"><input id="sHide" type="checkbox"> Hide client, project and campaign names<small>Shows “Client A” instead, here and in questions sent to the AI.</small></label>
+    <div class="actions"><button value="cancel" formnovalidate>Cancel</button><button value="save" class="primary">Save assumptions</button></div>
+  </form>
+</dialog>
+
+<dialog id="record" class="wide" aria-labelledby="recTitle">
+  <form id="recForm"><h2 id="recTitle"></h2><div class="fields" id="recFields"></div><div id="recErr" class="err" role="alert"></div>
+    <div class="actions"><button type="button" id="recDelete" class="danger">Delete</button><span class="push"></span><button type="button" id="recCancel">Cancel</button><button class="primary" id="recSave"></button></div></form>
+</dialog>
+
+<dialog id="account" aria-labelledby="accTitle">
+  <form id="accForm"><h2 id="accTitle"></h2><p id="accText"></p>
+    <label id="accEmailRow">Email<span class="field"><input id="accEmail" type="email" autocomplete="email"></span></label>
+    <label id="accPassRow">Password<span class="field"><input id="accPass" type="password" minlength="8"></span></label>
+    <div id="accMsg" role="alert"></div>
+    <div class="actions"><button type="button" id="accClose">Cancel</button><button class="primary" id="accGo"></button></div>
+    <div id="accLinks"></div></form>
+</dialog>
+
+<dialog id="conflict" aria-labelledby="conTitle">
+  <h2 id="conTitle">Which version do you want to keep?</h2>
+  <p id="conText"></p><p class="note">The other version is replaced. Close this and export a CSV first if you are unsure.</p>
+  <div class="actions"><button type="button" id="conClose">Decide later</button><button type="button" id="conHere">Keep this device</button><button type="button" id="conCloud" class="primary">Keep my account</button></div>
+</dialog>
+<footer class="noprint"><a href="#method">How it works</a></footer>
+<script src="engine.js"></script><script src="sample.js"></script><script src="auth.js"></script><script src="app.js"></script><script src="cloud.js"></script>
+</body>
+</html>

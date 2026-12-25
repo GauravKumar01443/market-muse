@@ -1,3 +1,4 @@
+import { AI } from '../flags.js';
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { area, byMonth, fill, findingCards, icon, learn, mini, trend } from '../components.js';
@@ -187,8 +188,8 @@ export function home({ projects, campaigns }) {
         <div>
           <h2>${icon('method')}Figures you can check</h2>
           <p>
-            Every number comes from a formula you can read. AI only answers the questions you write,
-            and it receives totals, not project names.
+            Every number comes from a formula you can read.
+            ${AI ? 'AI only answers the questions you write, and it receives totals, not project names.' : 'Nothing is estimated by AI, and your records stay in your browser.'}
           </p>
           <a class="btn ghost" href="#method">See every formula</a>
         </div>

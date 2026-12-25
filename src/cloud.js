@@ -2,6 +2,7 @@
 import * as A from '@netlify/identity';
 import { render, status as showStatus } from './app.js';
 import { $ } from './dom.js';
+import { ACCOUNTS } from './flags.js';
 import { content, readAgency } from './model.js';
 import { account, apply, clearAll, isOwn, snapshot, state, store } from './state.js';
 let user = null;
@@ -331,7 +332,7 @@ addEventListener('beforeunload', (e) => {
 });
 
 (async () => {
-  if (!/^https?:$/.test(location.protocol)) return;
+  if (!ACCOUNTS || !/^https?:$/.test(location.protocol)) return;
   try {
     settings = await A.getSettings();
   } catch {

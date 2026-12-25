@@ -143,7 +143,7 @@ export function home({ projects, campaigns }) {
     .map(([n, v, c]) => `<div><dt><i class="k-${c}"></i>${n}</dt><dd>${eur(v)}</dd></div>`)
     .join('')}</dl>`;
   return {
-    html: /* HTML */ `<h1>See what your studio really <em>keeps</em></h1>
+    html: /* HTML */ `<h1>See what your studio really keeps</h1>
       <p class="lede">
         Market Muse shows what is left from each client, video and campaign once everyone is paid,
         including you.

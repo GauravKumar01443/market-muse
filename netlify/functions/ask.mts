@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { getStore } from '@netlify/blobs';
 import type { Config, Context } from '@netlify/functions';
 import { handleAsk } from '../lib/ask.mts';
-import { limits } from '../lib/limit.mts';
+import { aiOn, limits } from '../lib/limit.mts';
 import type { Store } from '../lib/workspace.mts';
 
 const SYSTEM = `You are a finance analyst for a small creative studio. You get a JSON summary and a question.
@@ -17,7 +17,8 @@ const SYSTEM = `You are a finance analyst for a small creative studio. You get a
 export default (req: Request, context: Context) =>
   handleAsk(req, {
     ip: context.ip,
-    ready: !!Netlify.env.get('ANTHROPIC_API_KEY'),
+    // Off unless switched on, because every answer uses Netlify credits.
+    ready: aiOn((name) => Netlify.env.get(name)),
     limits: limits((name) => Netlify.env.get(name)),
     // Previews count separately, so testing cannot use up the live site's allowance.
     store: () =>

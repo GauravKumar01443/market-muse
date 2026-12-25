@@ -15,6 +15,10 @@ export type Outcome = 'ok' | 'total' | 'visitor';
 const KEY = 'today';
 const TRIES = 6;
 
+/* The AI costs credits, so it needs ASK_AI=on as well as a key. */
+export const aiOn = (get: (name: string) => string | undefined): boolean =>
+  get('ASK_AI')?.trim().toLowerCase() === 'on' && !!get('ANTHROPIC_API_KEY');
+
 /* Limits come from the site's settings. A missing or damaged value falls back, never to "no limit". */
 export function limits(get: (name: string) => string | undefined): Limits {
   const read = (name: string, fallback: number) => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleAsk } from '../netlify/lib/ask.mts';
-import { limits, take, visitorId } from '../netlify/lib/limit.mts';
+import { aiOn, limits, take, visitorId } from '../netlify/lib/limit.mts';
 
 const memory = () => {
   let hit = null;
@@ -123,4 +123,12 @@ test('addresses are not stored', async () => {
   await take(s, '203.0.113.7', max, day);
   assert.ok(!JSON.stringify(s.saved()).includes('203.0.113.7'));
   assert.notEqual(await visitorId('a', '2026-12-25'), await visitorId('a', '2026-12-26'));
+});
+
+test('the AI stays off until it is switched on', () => {
+  const on = (o) => aiOn((k) => o[k]);
+  assert.equal(on({ ANTHROPIC_API_KEY: 'k' }), false);
+  assert.equal(on({ ANTHROPIC_API_KEY: 'k', ASK_AI: 'off' }), false);
+  assert.equal(on({ ASK_AI: 'on' }), false);
+  assert.equal(on({ ANTHROPIC_API_KEY: 'k', ASK_AI: 'on' }), true);
 });

@@ -70,6 +70,6 @@ Plain JavaScript with no framework: the app is a set of pages over one small sta
 
 ## Deploy
 
-Import the repository in Netlify; `netlify.toml` has the settings. Turn on Identity for accounts. Questions use Netlify AI Gateway, which starts working after the first production deploy and uses Netlify credits.
+Import the repository in Netlify; `netlify.toml` has the settings. Turn on Identity for accounts. Written questions to Claude are off by default because they use Netlify credits. To turn them on, set `ASK_AI=on`; they then use Netlify AI Gateway. The quick answers on the same page are calculated in the browser and always work.
 
 Questions are counted on the server. The defaults are 10 a day for the site and 5 for each visitor, chosen to stay inside Netlify's free monthly credits, plus 6 a minute; set `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` to change the daily numbers. If the count cannot be saved, the question is not sent.

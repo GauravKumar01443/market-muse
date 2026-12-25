@@ -43,7 +43,7 @@ export async function handleAsk(req: Request, t: Tools): Promise<Response> {
   if (!question || question.length > 500 || !body.summary || typeof body.summary !== 'object')
     return no(400, 'Enter a question of up to 500 characters.');
 
-  // Without a key AI Gateway is off. The page then points to its built-in answers.
+  // The AI is switched off or has no key. The page then points to its built-in answers.
   if (!t.ready) return no(503);
 
   try {

@@ -1,0 +1,134 @@
+import * as E from '../engine.js';
+import { $ } from '../dom.js';
+import { state } from '../state.js';
+
+export function ask({ projects, campaigns }) {
+  const qs = [
+    ['price', 'Which client should I raise prices for first?'],
+    ['budget', 'Which ad budget should move, and where?'],
+    ['margin', 'What is hurting my margin most?'],
+  ];
+  return {
+    html: /* HTML */ `<h1>Ask about your numbers</h1>
+      <p class="lede">
+        Quick answers are calculated from your records. For anything else, write your own question
+        for the AI.
+      </p>
+      <section class="ask">
+        <h2>Quick answers</h2>
+        <div class="chips">
+          ${qs.map(([k, q]) => `<button type="button" data-q="${k}">${q}</button>`).join('')}
+        </div>
+        <form id="askForm">
+          <label for="q"><b>Ask the AI</b></label
+          ><textarea
+            id="q"
+            maxlength="500"
+            required
+            placeholder="For example: how did product renders do compared with 3D films?"
+          ></textarea
+          ><button class="primary" id="askBtn">Ask</button>
+          <p class="note">
+            The AI gets client, deliverable, month, brand and channel totals for the selected
+            period, never project or campaign
+            names${state.settings.hide ? '. Client names are hidden' : '. To hide client names too, turn that on under Assumptions'}.
+          </p>
+        </form>
+        <div id="log" aria-live="polite"></div>
+      </section>`,
+    wire() {
+      const draw = () => {
+        $('#log').replaceChildren(
+          ...state.log.map((m) => {
+            const d = document.createElement('article');
+            const h = document.createElement('h3');
+            const t = document.createElement('p');
+            const f = document.createElement('small');
+            h.textContent = m.q;
+            t.textContent = m.a;
+            f.textContent = m.by;
+            d.append(h, t, f);
+            if (m.link) {
+              const a = document.createElement('a');
+              a.href = m.link[0];
+              a.textContent = m.link[1];
+              if (m.brand)
+                a.onclick = () => {
+                  state.plan.brand = m.brand;
+                  state.plan.total = null;
+                };
+              d.append(a);
+            }
+            return d;
+          }),
+        );
+      };
+      const add = (m) => {
+        state.log.unshift(m);
+        state.log.length = Math.min(state.log.length, 12);
+        if ($('#log')) draw();
+      };
+      document.querySelectorAll('[data-q]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            const r = E.answer(b.dataset.q, projects, campaigns, state.settings);
+            add({
+              q: b.textContent,
+              a: r.text,
+              by: 'Calculated from your records',
+              brand: r.budget,
+              link: r.client
+                ? ['#clients/' + encodeURIComponent(r.client), 'Test new terms for ' + r.client]
+                : r.budget
+                  ? ['#budget', 'Open the plan for ' + r.budget]
+                  : null,
+            });
+          }),
+      );
+      $('#askForm').onsubmit = async (ev) => {
+        ev.preventDefault();
+        const btn = $('#askBtn');
+        const question = $('#q').value.trim();
+        if (!question) return;
+        btn.disabled = true;
+        btn.textContent = 'Asking…';
+        let a;
+        let by = 'Written by AI. Check figures against the tables before acting.';
+        try {
+          const r = await fetch('/api/ask', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              question,
+              summary: E.summary(projects, campaigns, state.settings),
+            }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j.answer) a = j.answer;
+          else {
+            by = 'Not answered';
+            a =
+              r.status === 429
+                ? 'Too many questions in a short time. Wait a minute, then ask again.'
+                : j.error;
+          }
+        } catch {
+          by = 'Not answered';
+        }
+        add({
+          q: question,
+          a:
+            a ||
+            'The AI is not available on this copy of the site. The quick answers above still work.',
+          by,
+        });
+        if (btn.isConnected) {
+          btn.disabled = false;
+          btn.textContent = 'Ask';
+          if (by !== 'Not answered') $('#q').value = '';
+        }
+      };
+      draw();
+    },
+  };
+}

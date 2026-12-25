@@ -1,67 +1,71 @@
 # Market Muse
 
-A profit and campaign analytics app for small creative studios. It shows what is really kept from each client, video and campaign after freelancers, tools, platform fees and the owner's own time.
+[![Test](https://github.com/GauravKumar01443/market-muse/actions/workflows/test.yml/badge.svg)](https://github.com/GauravKumar01443/market-muse/actions/workflows/test.yml)
 
-![Market Muse landing page](docs/landing.png)
+Profit and campaign analytics for small creative studios.
 
-**The demo uses invented data.** Add your own under Data; the sample then disappears.
+A studio can see what it bills. It is much harder to see what it keeps once freelancers, marketplace fees, extra revision rounds and the owner's own hours are paid. Market Muse works that out per client, per type of work and per campaign, then helps decide what to change.
 
-## Features
+![Landing page](docs/landing.png)
 
-- **Overview:** where each euro billed goes, with findings that show their arithmetic
-- **Clients:** margin and earnings per hour, plus a page for each client to test a price rise, fewer revisions or a direct contract
-- **Production:** cost per deliverable, revisions against margin, and a price calculator that creates a client quote
-- **Campaigns:** ROI with creative cost, by channel or brand, compared with break-even
-- **Budget:** a suggested split across channels for each brand, allowing for falling returns
-- **Ask:** three calculated answers that always work, and free questions answered by Claude from totals, never project or campaign names
-- **Charts:** every chart shows its values on hover, most lead to detail on click, and each comes with a calculated insight
-- **Report:** a private studio report, a client report that leaves out studio costs, or a quote, all printable to PDF
-- **Data:** add, edit, delete, import and export
-- **Accounts:** optional sign-in that saves data across devices and warns before overwriting newer changes
+The demo studio, its clients and its results are invented. Add your own records under Data and the sample disappears.
 
-## Deploy to Netlify
+## Questions it answers
 
-1. Push this folder to a GitHub repository.
-2. In Netlify, add a new project from that repository. Settings come from `netlify.toml`.
-3. **Accounts:** in the project's Identity settings, choose Enable Identity. Registration is open to anyone by default; switch to invite only if you prefer. The Sign in button appears once this is on.
-4. **AI:** Ask uses Netlify AI Gateway, included in credit-based plans, with no API key. It activates after the first production deploy, so deploy once more if Ask says the AI is unavailable. It spends your Netlify credits; each visitor is limited to 6 questions a minute.
+- **Which clients are worth keeping?** Margin against billing, with hours as bubble size. Open a client to replay its projects with a higher price, fewer revisions or no platform fee.
+- **What should the next job cost?** A price built from past costs of the same kind of work, which becomes a printable quote.
+- **Did a campaign pay back?** Return after creative cost, not only ad spend, against the brand's break-even point.
+- **Where should the ad budget go?** A suggested split per brand and the profit expected at different budgets.
 
-From a computer instead (Node.js 22.18 or later): `npm install`, `npx netlify-cli login`, then `npx netlify-cli deploy --prod`.
+There is also a monthly overview, a private studio report, a client report without studio costs, CSV import and export, optional accounts, and free-form questions answered by Claude.
 
-Do not drag the folder onto Netlify. The pages would work, but accounts and AI would not.
+## Decisions worth explaining
 
-### Check after deploying
+**The owner's time is a cost.** Leaving it out makes a 40-hour job look as good as a 10-hour one.
 
-- [ ] Create an account, confirm the email, add a project, then sign in on a second device and find it there
-- [ ] Ask a question and compare the figures in the answer with the tables
-- [ ] Use "Forgot password?" and follow the link
+**Prices are solved, not marked up.** Marketplace fees grow with the price, so the target price is `cost / (1 - fee - margin)`.
 
-If other people will create accounts, you are storing their business data. Add a privacy notice with your contact details first.
+**Budgets are planned per brand.** Each client pays for its own ads, so moving money between brands is not a real option.
+
+**The planner shows its assumption.** Expected sales follow `past sales x (new spend / past spend)^b`. The value of `b` is chosen by the user, not measured, so the result is shown as a range. A controlled test would be needed to measure it.
+
+**The language model does no arithmetic for the dashboard.** Every figure and chart comes from tested functions in `src/engine.js`. Claude only answers written questions, and receives totals, never project or campaign names.
+
+**Two devices cannot silently overwrite each other.** A save only succeeds on top of the version that device last read.
+
+## Limits
+
+- Correlation only. The revisions chart shows a pattern, not a cause.
+- Campaign sales are whatever the ad platform reported, which can count one sale twice.
+- One product margin applies to all brands. Real brands differ.
+- Euros only, no direct links to ad platforms.
 
 ## Run it
 
-Open `public/index.html`. Everything except accounts and AI works offline.
+Needs Node.js 22.18 or later.
 
-    npm install
-    npm test         # calculations and storage rules
-    npm run check    # types
-    npm run build    # rebuilds public/auth.js
+```
+npm install
+npm run dev      # http://localhost:8000
+npm test
+npm run lint
+```
 
-## How the numbers work
+Accounts and Claude need Netlify and stay off locally. Everything else works.
 
-- Profit = billed − freelancers − tools − platform fees − (hours × hourly value)
-- Target price = cost before platform fees ÷ (1 − platform fee % − target margin %)
-- Campaign profit = sales × product margin − ad spend − creative cost
-- Expected sales in the planner = past sales × (new spend ÷ past spend)^b, where b is an assumption you choose
+## Structure
 
-## Code
+| Path                           | What it holds                                     |
+| ------------------------------ | ------------------------------------------------- |
+| `src/engine.js`                | Calculations, budget planner, CSV parsing. No DOM |
+| `src/views/`                   | One file per page                                 |
+| `src/charts.js`                | SVG charts                                        |
+| `src/state.js`, `src/cloud.js` | Local data, accounts and saving                   |
+| `netlify/`                     | Functions for saved data and questions            |
+| `tests/`                       | Calculations and storage rules                    |
 
-| File | Purpose |
-|---|---|
-| `public/engine.js` | Calculations, budget planner and CSV handling |
-| `public/app.js` | Screens, charts and editing |
-| `public/cloud.js` | Accounts and saving |
-| `netlify/functions/ask.mts` | AI answers |
-| `netlify/functions/workspace.mts`, `netlify/lib/workspace.mts` | Saved data |
-| `tests/` | Automated tests |
-| `docs/PROJECT_BRIEF.md` | The product brief |
+Plain JavaScript with no framework: the app is a set of pages over one small state object, and esbuild bundles it.
+
+## Deploy
+
+Import the repository in Netlify; `netlify.toml` has the settings. Turn on Identity for accounts. Questions use Netlify AI Gateway, which starts working after the first production deploy and uses Netlify credits.

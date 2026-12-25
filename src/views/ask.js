@@ -1,4 +1,5 @@
 import * as E from '../engine.js';
+import { enter } from '../motion.js';
 import { $ } from '../dom.js';
 import { state } from '../state.js';
 
@@ -66,7 +67,10 @@ export function ask({ projects, campaigns }) {
       const add = (m) => {
         state.log.unshift(m);
         state.log.length = Math.min(state.log.length, 12);
-        if ($('#log')) draw();
+        if ($('#log')) {
+          draw();
+          enter($('#log').firstElementChild);
+        }
       };
       document.querySelectorAll('[data-q]').forEach(
         (b) =>

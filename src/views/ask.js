@@ -1,12 +1,13 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
+import { heading, icon } from '../components.js';
 import { state } from '../state.js';
 
 export function ask({ projects, campaigns }) {
   const qs = [
-    ['price', 'Which client should I raise prices for first?'],
-    ['budget', 'Which ad budget should move, and where?'],
-    ['margin', 'What is hurting my margin most?'],
+    ['price', 'Which client should I raise prices for first?', 'clients'],
+    ['budget', 'Which ad budget should move, and where?', 'budget'],
+    ['margin', 'What is hurting my margin most?', 'overview'],
   ];
   return {
     html: /* HTML */ `<h1>Ask about your numbers</h1>
@@ -14,30 +15,33 @@ export function ask({ projects, campaigns }) {
         Quick answers are calculated from your records. For anything else, write your own question
         for the AI.
       </p>
-      <section class="ask">
-        <h2>Quick answers</h2>
-        <div class="chips">
-          ${qs.map(([k, q]) => `<button type="button" data-q="${k}">${q}</button>`).join('')}
-        </div>
+      <div class="cards trio">
+        ${qs.map(([k, q, i]) => `<button type="button" class="feature" data-q="${k}">${icon(i)}<h3>${q}</h3><span class="go">Show the answer</span></button>`).join('')}
+      </div>
+      <div class="panel check-it ask">
         <form id="askForm">
-          <label for="q"><b>Ask the AI</b></label
-          ><textarea
+          ${heading('ask', '<label for="q">Ask the AI</label>')}
+          <textarea
             id="q"
             maxlength="500"
             required
             placeholder="For example: how did product renders do compared with 3D films?"
-          ></textarea
-          ><button class="primary" id="askBtn">Ask</button>
+          ></textarea>
+          <button class="primary" id="askBtn">Ask</button>
           <p class="note">
             The AI gets client, deliverable, month, brand and channel totals for the selected
             period, never project or campaign
             names${state.settings.hide ? '. Client names are hidden' : '. To hide client names too, turn that on under Assumptions'}.
           </p>
         </form>
-        <div id="log" aria-live="polite"></div>
-      </section>`,
+        <div id="log" class="frame" aria-live="polite"></div>
+      </div>`,
     wire() {
       const draw = () => {
+        if (!state.log.length) {
+          $('#log').innerHTML = '<p class="note">Your answers appear here.</p>';
+          return;
+        }
         $('#log').replaceChildren(
           ...state.log.map((m) => {
             const d = document.createElement('article');
@@ -73,7 +77,7 @@ export function ask({ projects, campaigns }) {
           (b.onclick = () => {
             const r = E.answer(b.dataset.q, projects, campaigns, state.settings);
             add({
-              q: b.textContent,
+              q: b.querySelector('h3').textContent,
               a: r.text,
               by: 'Calculated from your records',
               brand: r.budget,

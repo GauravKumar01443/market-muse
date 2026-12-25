@@ -1,13 +1,13 @@
 import { esc, eur, mon } from '../format.js';
 import { isOwn, state } from '../state.js';
-import { table } from '../components.js';
+import { heading, table } from '../components.js';
 import { wireData } from '../records.js';
 
 export function data() {
   const own = isOwn();
   const block = (kind, title, cols) => {
     const rs = state[kind];
-    return `<section><div class="split"><h2>${title} <span class="count">${rs.length}</span></h2><div class="controls"><button type="button" data-add="${kind}" class="primary">Add ${kind.slice(0, -1)}</button><button type="button" data-export="${kind}"${rs.length ? '' : ' disabled'}>Export CSV</button><button type="button" data-template="${kind}">CSV template</button></div></div>
+    return `<section><div class="split">${heading(kind === 'projects' ? 'production' : 'campaigns', `${title} <span class="count">${rs.length}</span>`)}<div class="controls"><button type="button" data-add="${kind}" class="primary">Add ${kind.slice(0, -1)}</button><button type="button" data-export="${kind}"${rs.length ? '' : ' disabled'}>Export CSV</button><button type="button" data-template="${kind}">CSV template</button></div></div>
           ${
             rs.length
               ? table(
@@ -28,13 +28,19 @@ export function data() {
       <p class="lede">
         ${own ? 'Add, edit or import records here. Every other page updates straight away.' : 'You are looking at sample data. It disappears as soon as you add a project or campaign, or import a CSV file.'}
       </p>
-      <label class="drop"
-        >Import CSV files<small
-          >Projects, campaigns or both. Importing replaces the records of that kind.</small
-        ><input type="file" id="files" accept=".csv,text/csv" multiple
-      /></label>
-      <div id="importMsg" role="alert"></div>
-      ${state.projects.length + state.campaigns.length > 8 ? '<label class="find">Find a record<input type="search" id="find"></label>' : ''}
+      <div class="cards">
+        <div class="panel">
+          ${heading('data', '<label for="files">Import CSV files</label>')}
+          <p>Projects, campaigns or both. Importing replaces the records of that kind.</p>
+          <input type="file" id="files" accept=".csv,text/csv" multiple />
+          <div id="importMsg" role="alert"></div>
+        </div>
+        <div class="panel">
+          ${heading('find', '<label for="find">Find a record</label>')}
+          <p>Filters both tables below by any word, such as a client or a month.</p>
+          <input type="search" id="find" />
+        </div>
+      </div>
       ${block('projects', 'Projects', [
         ['Project', (r) => esc(r.project)],
         ['<Client', (r) => esc(r.client)],
@@ -51,7 +57,7 @@ export function data() {
         ['Ad spend', (r) => eur(r.spend)],
         ['Sales', (r) => eur(r.revenue)],
       ])}
-      ${own ? '<section><h2>Start over</h2><p class="note">Removes every project and campaign, then shows the sample data again. Export first if you want a copy.</p><button type="button" id="reset" class="danger">Delete all my records</button></section>' : ''}`,
+      ${own ? `<section>${heading('method', 'Start over')}<p class="note">Removes every project and campaign, then shows the sample data again. Export first if you want a copy.</p><button type="button" id="reset" class="danger">Delete all my records</button></section>` : ''}`,
     wire: wireData,
   };
 }

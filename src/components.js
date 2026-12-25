@@ -9,19 +9,49 @@ const PARTS = [
   ['time', 'Your own time', 'time'],
 ];
 
-export function strip(e, tall) {
+/* One thin bar per table row: a billed amount cut into its parts. */
+export function strip(e) {
   const whole = Math.max(e.revenue, e.cost) || 1;
-  return (
-    `<div class="strip ${tall ? 'tall' : 'row'}" role="img" aria-label="${esc(PARTS.map(([, n, k]) => `${n} ${eur(e[k])}`).join(', '))}">` +
-    PARTS.filter(([, , k]) => e[k] > 0)
-      .map(([c, n, k]) => {
-        const share = e[k] / whole;
-        return `<div class="clip k-${c}" style="flex:${share} 1 0" data-tip="${esc(`${n}\n${eur(e[k])}, ${e.revenue ? pct(e[k] / e.revenue) + ' of billing' : 'nothing billed'}`)}">${tall && share > 0.075 && e.revenue ? `<b>${pct(e[k] / e.revenue)}</b>` : ''}</div>`;
-      })
-      .join('') +
-    '</div>'
-  );
+  return `<div class="strip" role="img" aria-label="${esc(PARTS.map(([, n, k]) => `${n} ${eur(e[k])}`).join(', '))}">${PARTS.filter(
+    ([, , k]) => e[k] > 0,
+  )
+    .map(
+      ([c, n, k]) =>
+        `<div class="clip k-${c}" style="flex:${e[k] / whole} 1 0" data-tip="${esc(partTip(e, n, k))}"></div>`,
+    )
+    .join('')}</div>`;
 }
+
+const partTip = (e, n, k) =>
+  `${n}\n${eur(e[k])}, ${e.revenue ? pct(e[k] / e.revenue) + ' of billing' : 'nothing billed'}`;
+
+/* The same parts as a row of windows. The height of the colour shows the share. */
+export function flow(e) {
+  const top = Math.max(...PARTS.map(([, , k]) => e[k])) || 1;
+  return `<div class="flow">${PARTS.map(
+    ([c, n, k]) =>
+      `<div style="--c:var(--${c});--s:${Math.max(0, e[k]) / top}" data-tip="${esc(partTip(e, n, k))}"><span>${k === 'profit' && e[k] < 0 ? 'Lost' : n}</span><strong>${eur(e[k])}</strong><small>${e.revenue ? pct(e[k] / e.revenue) : ''}</small><i></i></div>`,
+  ).join('')}</div>`;
+}
+
+/* An outlined window: what it shows, the figure that matters, then the chart. */
+export const frame = (label, value, side, art) =>
+  `<div class="frame"><div class="head"><p><span>${label}</span><strong>${value}</strong></p>${side}</div>${art}</div>`;
+
+export const heading = (k, t) => `<h2 class="named">${icon(k)}<span>${t}</span></h2>`;
+
+export const part = (t, sub, body) =>
+  `<div class="part"><h2>${t}</h2><p class="lede">${sub}</p>${body}</div>`;
+
+const goes = (i) => `<a href="#${i.client ? 'clients/' + encodeURIComponent(i.client) : i.view}"`;
+const does = (i) => (i.client ? 'Test a fix' : 'See ' + i.view);
+
+/* Findings: the first three as cards, the rest as a list. */
+export const findingCards = (f, tagged) =>
+  `<div class="cards trio n${f.length}">${f.map((i) => `${goes(i)} class="feature">${gauge(i.figure)}<h3>${tagged ? tag(i) : ''}${esc(i.title)}</h3><p>${esc(i.text)}</p><span class="go">${does(i)}</span></a>`).join('')}</div>`;
+export const findingList = (f, link = true) =>
+  `<ul class="finds">${f.map((i) => `<li><h3>${link ? tag(i) : ''}${esc(i.title)}</h3><p>${esc(i.text)}</p>${link ? `${goes(i)} class="go">${does(i)}</a>` : ''}</li>`).join('')}</ul>`;
+const tag = (i) => `<span class="tag ${i.level}">${LEVEL[i.level]}</span>`;
 
 export const clientLink = (n) =>
   `<a class="plain" href="#clients/${encodeURIComponent(n)}">${esc(n)}</a>`;
@@ -47,6 +77,7 @@ const ICON = {
   ask: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
   report: '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>',
   data: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3"/>',
+  find: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/>',
   method: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>',
   home: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.500v5l4.500-2.500z"/>',
 };
@@ -115,4 +146,4 @@ export function gauge({ label, value, gap, color, bars }) {
 export const fill = (el) =>
   el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min || 1));
 
-export const LEVEL = { bad: 'Fix', warn: 'Watch', good: 'Working', info: 'Note' };
+const LEVEL = { bad: 'Fix', warn: 'Watch', good: 'Working', info: 'Note' };

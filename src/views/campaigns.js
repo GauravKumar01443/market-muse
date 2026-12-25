@@ -1,7 +1,7 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { channelChart } from '../charts.js';
-import { empty, learn, table } from '../components.js';
+import { empty, frame, heading, learn, table } from '../components.js';
 import { esc, eur, money, pct, x1 } from '../format.js';
 import { render } from '../app.js';
 import { state } from '../state.js';
@@ -33,25 +33,22 @@ export function campaigns({ campaigns }) {
         ${campaigns.length} campaigns, ${eur(all.invested)} invested in ads and creative,
         ${eur(all.revenue)} in sales. Profit assumes brands keep ${pct(g)} of each sale.
       </p>
-      <section>
-        <div class="split">
-          <h2>Sales per €1 invested, by ${what.toLowerCase()}</h2>
-          <div class="seg" role="group" aria-label="Compare by">
-            <button type="button" data-by="channel" aria-pressed="${by === 'channel'}">
-              Channels</button
-            ><button type="button" data-by="client" aria-pressed="${by === 'client'}">
-              Brands
-            </button>
-          </div>
-        </div>
-        <p class="note">
+      <div class="card">
+        ${frame(
+          `Best return, ${esc(ch[0].name)}`,
+          x1(ch[0].fullRoas),
+          `<div class="seg" role="group" aria-label="Compare by"><button type="button" data-by="channel" aria-pressed="${by === 'channel'}">Channels</button><button type="button" data-by="client" aria-pressed="${by === 'client'}">Brands</button></div>`,
+          '<div class="chart" id="c3"></div>',
+        )}
+        ${heading('campaigns', `Sales per €1 invested, by ${what.toLowerCase()}`)}
+        <p>
           Counts ad spend and creative cost. Bars that stop short of the line lose money. Click a
           bar to see only its campaigns.
         </p>
-        <div class="chart" id="c3"></div>
         ${learn(E.insight.campaigns(campaigns, by, state.settings))}
-      </section>
+      </div>
       <section>
+        ${heading('overview', `${what}s compared`)}
         ${table(
           [what, ...heads],
           ch.map((x) =>
@@ -65,7 +62,7 @@ export function campaigns({ campaigns }) {
       </section>
       <section id="campList">
         <div class="split">
-          <h2>Campaigns</h2>
+          ${heading('data', 'Campaigns')}
           <button type="button" id="showAll" hidden>Show all campaigns</button>
         </div>
         ${table(
@@ -81,11 +78,11 @@ export function campaigns({ campaigns }) {
               ),
             ),
         )}
-      </section>
-      <p class="note">
-        Sales are the figures reported for each campaign. Ad platforms can credit the same sale more
-        than once.
-      </p>`,
+        <p class="note">
+          Sales are the figures reported for each campaign. Ad platforms can credit the same sale
+          more than once.
+        </p>
+      </section>`,
     draw: () => channelChart($('#c3'), ch),
     wire() {
       document.querySelectorAll('[data-by]').forEach(
@@ -100,7 +97,7 @@ export function campaigns({ campaigns }) {
         document.querySelectorAll('#campList tbody tr').forEach((r) => {
           r.hidden = name != null && r.cells[by === 'client' ? 1 : 2].textContent !== name;
         });
-        $('#campList h2').textContent = name == null ? 'Campaigns' : `${name} campaigns`;
+        $('#campList h2 span').textContent = name == null ? 'Campaigns' : `${name} campaigns`;
         $('#showAll').hidden = name == null;
       };
       $('#c3').addEventListener('click', (ev) => {

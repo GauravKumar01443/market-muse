@@ -282,7 +282,7 @@ export function budgetChart(el, cv, total) {
       .map((p) => x(p.total).toFixed(1) + ' ' + y(p.best).toFixed(1))
       .join(
         'L',
-      )}Z" fill="var(--kept)" fill-opacity=".14"/><path d="${path('past')}" fill="none" stroke="var(--past)" stroke-width="2.500"/><path d="${path('best')}" fill="none" stroke="var(--kept)" stroke-width="2.500"/>` +
+      )}Z" fill="var(--tools)" fill-opacity=".22"/><path d="${path('past')}" fill="none" stroke="var(--past)" stroke-width="2.500"/><path d="${path('best')}" fill="none" stroke="var(--tools)" stroke-width="2.500"/>` +
     `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--soft)" hidden/><rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="hit5"/></svg>`;
   const hit = el.querySelector('#hit5');
   const cx = el.querySelector('.cx');
@@ -318,15 +318,15 @@ export function channelChart(el, ch) {
   const x = (v) => L + (v / max) * (W - L - R);
   const bar = (w, y) => {
     const r = Math.min(4, w);
-    return `M${L} ${y}h${w - r}a${r} ${r} 0 0 1 ${r} ${r}v${20 - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - r)}z`;
+    return `M${L} ${y}h${w - r}a${r} ${r} 0 0 1 ${r} ${r}v${14 - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - r)}z`;
   };
   el.innerHTML =
     /* HTML */ `<svg height="${H}" role="img" aria-label="Return by channel against break-even; figures are in the table below">` +
     ch
       .map((c, i) => {
-        const y = T + i * row + 10;
+        const y = T + i * row + 13;
         const w = x(c.fullRoas || 0) - L;
-        return `<g class="pickable" data-focus="${esc(c.name)}" data-tip="${esc(`${c.name}\n${x1(c.fullRoas)} on ${eur(c.invested)} invested\n${eur(c.profit)} ${c.profit < 0 ? 'lost' : 'profit'}`)}"><rect x="0" y="${y - 10}" width="${W}" height="${row - 4}" fill="transparent"/><text x="0" y="${y + 15}" class="v">${esc(c.name.length > 17 ? c.name.slice(0, 16) + '…' : c.name)}</text>${w > 0 ? `<path d="${bar(w, y)}" fill="var(--kept)"/>` : ''}</g>`;
+        return `<g class="pickable" data-focus="${esc(c.name)}" data-tip="${esc(`${c.name}\n${x1(c.fullRoas)} on ${eur(c.invested)} invested\n${eur(c.profit)} ${c.profit < 0 ? 'lost' : 'profit'}`)}"><rect x="0" y="${y - 10}" width="${W}" height="${row - 4}" fill="transparent"/><text x="0" y="${y + 12}" class="v">${esc(c.name.length > 17 ? c.name.slice(0, 16) + '…' : c.name)}</text>${w > 0 ? `<path d="${bar(w, y)}" fill="var(--${c.fullRoas < be ? 'free' : 'fees'})"/>` : ''}</g>`;
       })
       .join('') +
     `<line x1="${x(be)}" x2="${x(be)}" y1="${T - 6}" y2="${H}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${x(be)}" y="13" text-anchor="middle">Break-even ${x1(be)}</text>` +

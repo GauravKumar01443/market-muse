@@ -1,7 +1,7 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { clientChart } from '../charts.js';
-import { clientLink, empty, learn, legend, strip, table } from '../components.js';
+import { clientLink, empty, frame, heading, learn, legend, strip, table } from '../components.js';
 import { clientPage } from './client.js';
 import { esc, eur, money, pct } from '../format.js';
 import { state } from '../state.js';
@@ -20,20 +20,19 @@ export function clients({ projects, campaigns }, name) {
       </h1>
       <p class="lede">
         ${under.length ? `${under.length} of ${cs.length} clients fall short of your ${pct(settings.target)} target margin.` : `Every client meets your ${pct(settings.target)} target margin.`}
-        Each bar splits what the client was billed; when costs exceed billing, there is no blue.
         Open a client to test new terms.
       </p>
-      <section>
-        <h2>Big clients, good clients?</h2>
-        <p class="note">
+      <div class="card">
+        ${frame('Clients on target', `${cs.length - under.length} of ${cs.length}`, `<ul class="legend"><li><i class="k-kept"></i>Meets ${pct(settings.target)}</li><li><i class="k-free"></i>Below ${pct(settings.target)}</li></ul>`, '<div class="chart" id="c4"></div>')}
+        ${heading('clients', 'Big clients, good clients?')}
+        <p>
           Each bubble is a client. Higher means a better margin, further right means more billing,
           and a larger bubble means more of your hours. Click one to open it.
         </p>
-        <div class="chart" id="c4"></div>
         ${learn(E.insight.clients(projects, settings))}
-      </section>
+      </div>
       <section>
-        ${legend()}${table(
+        ${heading('overview', 'Every client')}${legend()}${table(
           [
             'Client',
             '<Where the money went',
@@ -49,11 +48,12 @@ export function clients({ projects, campaigns }, name) {
             return `<tr><td>${clientLink(c.name)}</td><td class="strip-cell">${strip(c)}</td><td>${eur(c.revenue)}</td><td>${money(c.profit)}</td><td>${pct(c.margin)}</td><td>${c.earnedPerHour == null ? 'n/a' : eur(c.earnedPerHour)}</td><td>${up == null ? 'n/a' : up <= 0 ? 'On target' : '+' + Math.ceil(up * 100 - 1e-9) + '%'}</td></tr>`;
           }),
         )}
-      </section>
-      <p class="note">
-        “Earned per hour” is billing minus freelancers, tools and platform fees, divided by your
-        hours.
-      </p>`,
+        <p class="note">
+          Each bar splits what the client was billed; when costs exceed billing, there is no blue.
+          “Earned per hour” is billing minus freelancers, tools and platform fees, divided by your
+          hours.
+        </p>
+      </section>`,
     draw: () => clientChart($('#c4'), cs),
   };
 }

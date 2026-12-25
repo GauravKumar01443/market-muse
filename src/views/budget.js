@@ -1,7 +1,7 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { budgetChart } from '../charts.js';
-import { empty, learn, table } from '../components.js';
+import { empty, frame, heading, learn, table } from '../components.js';
 import { esc, eur } from '../format.js';
 import { render } from '../app.js';
 import { state, within } from '../state.js';
@@ -37,7 +37,7 @@ export function budget({ campaigns }) {
     return {
       html: /* HTML */ `<h1>${esc(P.brand)} has no sales to plan from</h1>
         <p class="lede">The planner needs at least one campaign with both spend and sales.</p>
-        <div class="fields">${pick}</div>`,
+        <div class="panel bare one"><div class="fields">${pick}</div></div>`,
       wire: wireBrand,
     };
   const curve = E.budgetCurve(campaigns, { gross: g, b: P.b, cap: P.cap });
@@ -58,7 +58,7 @@ export function budget({ campaigns }) {
         Brands are planned one at a time, because each pays for its own ads. It is an estimate for
         planning, so test a shift with a small budget before moving everything.
       </p>
-      <div class="quote planner">
+      <div class="panel check-it">
         <div class="fields">
           ${pick}
           <label
@@ -96,27 +96,35 @@ export function budget({ campaigns }) {
             </select></label
           >
         </div>
-        <div>
-          <h3>Estimated campaign profit</h3>
-          <p class="price">${eur(r.after)}</p>
+        <div class="frame">
+          <div class="head">
+            <p><span>Estimated campaign profit</span><strong>${eur(r.after)}</strong></p>
+          </div>
+          <p class="trend">
+            <span class="${Math.abs(gain) < 1 ? 'flat' : gain > 0 ? 'up' : 'down'}"
+              ><i aria-hidden="true">${Math.abs(gain) < 1 ? '=' : gain > 0 ? '↑' : '↓'}</i
+              >${gain > 1 ? '+' : ''}${eur(gain)}</span
+            >
+            <small>vs the past split and spend</small>
+          </p>
           <p>
-            ${eur(r.before)} with the past split and spend. If returns fall faster or slower than
-            you chose, this plan changes profit by ${eur(lo)} to ${eur(hi)}.
+            If returns fall faster or slower than you chose, this plan changes profit by ${eur(lo)}
+            to ${eur(hi)}.
           </p>
         </div>
       </div>
       ${r.capped ? `<p class="note gap">Your budget is higher than the change limit allows, so ${eur(r.unspent)} is not placed. Raise the limit to use it.</p>` : r.unspent > 1 ? `<p class="note gap">${eur(r.unspent)} is left unspent, because spending it is expected to lose money.</p>` : ''}
-      <section>
-        <h2>How profit changes with budget</h2>
-        <ul class="legend">
-          <li><i class="k-kept"></i>Suggested split</li>
-          <li><i class="k-past"></i>Past split</li>
-        </ul>
-        <div class="chart" id="c5"></div>
+      <div class="card">
+        ${frame('Past ad spend', eur(r.now), '<ul class="legend"><li><i class="k-tools"></i>Suggested split</li><li><i class="k-past"></i>Past split</li></ul>', '<div class="chart" id="c5"></div>')}
+        ${heading('budget', 'How profit changes with budget')}
+        <p>
+          Expected profit at each total budget. The gap between the lines is what the new split
+          adds.
+        </p>
         ${learn(curve.text)}
-      </section>
+      </div>
       <section>
-        <h2>Suggested split</h2>
+        ${heading('campaigns', 'Suggested split')}
         ${table(
           [
             'Channel',

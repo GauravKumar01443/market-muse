@@ -2,7 +2,7 @@ import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
 import { isOwn, state } from '../state.js';
-import { learn, legend, strip, table } from '../components.js';
+import { findingList, flow, learn, table } from '../components.js';
 import { render } from '../app.js';
 
 export function report({ projects, campaigns }) {
@@ -33,7 +33,7 @@ export function report({ projects, campaigns }) {
           Studio results, ${span}. ${e.n} projects, ${pct(e.margin)} margin against a
           ${pct(settings.target)} target.
         </p>
-        ${demo}${strip(e, true)}${legend()}${learn(E.insight.split(projects, settings))}
+        ${demo}${flow(e)}${learn(E.insight.split(projects, settings))}
         <section>
           <h2>Clients</h2>
           ${table(
@@ -47,7 +47,7 @@ export function report({ projects, campaigns }) {
         ${learn(E.insight.clients(projects, settings))}
         <section>
           <h2>Findings</h2>
-          ${f.length ? `<ul class="finds">${f.map((i) => `<li><h3>${esc(i.title)}</h3><p>${esc(i.text)}</p></li>`).join('')}</ul>` : '<p>Nothing stands out in this period.</p>'}
+          ${f.length ? findingList(f, false) : '<p>Nothing stands out in this period.</p>'}
         </section>
         <p class="note">
           Profit is after freelancers, tools, platform fees and the owner’s time at

@@ -1,6 +1,6 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
-import { area, byMonth, fill, gauge, icon, learn, mini, trend } from '../components.js';
+import { area, byMonth, fill, findingCards, icon, learn, mini, trend } from '../components.js';
 import { esc, eur, mon, pct } from '../format.js';
 import { isOwn, state } from '../state.js';
 
@@ -180,7 +180,7 @@ export function home({ projects, campaigns }) {
       </div>
       ${
         projects.length && f.length
-          ? `<div class="part"><h2>${isOwn() ? 'What your numbers show' : 'What it found in the demo studio'}</h2><p class="lede">${isOwn() ? 'The results most worth acting on.' : 'Three results worth acting on, from the sample data.'}</p><div class="cards trio">${f.map((i) => `<a class="feature" href="#${i.client ? 'clients/' + encodeURIComponent(i.client) : i.view}">${gauge(i.figure)}<h3>${esc(i.title)}</h3><p>${esc(i.text)}</p><span class="go">${i.client ? 'Test a fix' : 'See ' + i.view}</span></a>`).join('')}</div></div>`
+          ? `<div class="part"><h2>${isOwn() ? 'What your numbers show' : 'What it found in the demo studio'}</h2><p class="lede">${isOwn() ? 'The results most worth acting on.' : 'Three results worth acting on, from the sample data.'}</p>${findingCards(f)}</div>`
           : ''
       }
       <div class="panel check-it">

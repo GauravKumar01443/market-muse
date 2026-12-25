@@ -1,6 +1,6 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
-import { empty, learn, legend, strip, table } from '../components.js';
+import { empty, frame, heading, learn, legend, strip, table } from '../components.js';
 import { esc, eur, mon, money, pct } from '../format.js';
 import { revisionChart } from '../charts.js';
 import { state } from '../state.js';
@@ -11,6 +11,10 @@ export function production({ projects }) {
   const ts = E.group(projects, 'type', settings.rate).sort(
     (a, b) => (b.margin ?? -9) - (a.margin ?? -9),
   );
+  const billed = projects.filter((r) => r.revenue > 0);
+  const trendline = E.fit(
+    billed.map((r) => ({ x: r.revisions, y: E.economics([r], settings.rate).margin })),
+  );
   return {
     html: /* HTML */ `<h1>
         ${ts.length > 1 ? `${esc(ts[0].name)} work leaves the best margin` : 'What your work costs to make'}
@@ -20,7 +24,7 @@ export function production({ projects }) {
         own history.
       </p>
       <section>
-        <h2>What each deliverable costs</h2>
+        ${heading('production', 'What each deliverable costs')}
         ${legend()}${table(
           [
             'Deliverable',
@@ -42,10 +46,10 @@ export function production({ projects }) {
         </p>
         ${learn(E.insight.types(projects, settings))}
       </section>
-      <section>
+      <div class="part">
         <h2>Price the next job</h2>
-        <p class="note">Uses the average cost of similar projects in the selected period.</p>
-        <div class="quote">
+        <p class="lede">Uses the average cost of similar projects in the selected period.</p>
+        <div class="panel check-it pricer">
           <div class="fields">
             <label
               >Deliverable<select id="qType">
@@ -61,20 +65,20 @@ export function production({ projects }) {
               >Platform fee, %<input id="qFee" type="number" min="0" max="90" value="0"
             /></label>
           </div>
-          <div id="qOut" aria-live="polite"></div>
+          <div id="qOut" class="frame" aria-live="polite"></div>
         </div>
-      </section>
-      <section>
-        <h2>Revisions and margin</h2>
-        <p class="note">
+      </div>
+      <div class="card">
+        ${trendline && trendline.n >= 8 ? frame('Margin with each extra round', `${trendline.slope < 0 ? '−' : '+'}${Math.abs(Math.round(trendline.slope * 100))} points`, '', '<div class="chart" id="c2"></div>') : frame('Projects compared', billed.length, '', '<div class="chart" id="c2"></div>')}
+        ${heading('overview', 'Revisions and margin')}
+        <p>
           Each dot is a project, and the line shows the overall direction. A pattern here is a
           reason to look closer, not proof that revisions alone cause it.
         </p>
-        <div class="chart" id="c2"></div>
         ${learn(E.insight.revisions(projects, settings))}
-      </section>
+      </div>
       <section>
-        <h2>Projects</h2>
+        ${heading('data', 'Projects')}
         ${table(
           ['Project', '<Client', 'Month', 'Billed', 'Hours', 'Revisions', 'Profit', 'Margin'],
           projects
@@ -101,8 +105,8 @@ export function production({ projects }) {
         });
         $('#qOut').innerHTML =
           q && q.price != null && Number.isFinite(q.price)
-            ? `<h3>Charge at least</h3><p class="price">${eur(q.price)}</p><p>Expected cost ${eur(q.cost)}, plus fees and your ${pct(settings.target)} margin. At your past prices this would be ${eur(q.pastPrice)}. Based on ${q.n} project${q.n > 1 ? 's' : ''} averaging ${q.avgRevisions.toFixed(1)} revision rounds.</p><button type="button" class="primary" id="mkQuote">Create a client quote</button>`
-            : '<h3>No price works</h3><p>The platform fee and target margin together take the whole price. Lower one of them.</p>';
+            ? `<div class="head"><p><span>Charge at least</span><strong class="price">${eur(q.price)}</strong></p></div><p>Expected cost ${eur(q.cost)}, plus fees and your ${pct(settings.target)} margin. At your past prices this would be ${eur(q.pastPrice)}. Based on ${q.n} project${q.n > 1 ? 's' : ''} averaging ${q.avgRevisions.toFixed(1)} revision rounds.</p><button type="button" class="primary" id="mkQuote">Create a client quote</button>`
+            : '<div class="head"><p><strong>No price works</strong></p></div><p>The platform fee and target margin together take the whole price. Lower one of them.</p>';
         if ($('#mkQuote'))
           $('#mkQuote').onclick = () => {
             const fee = num('#qFee') / 100;
@@ -128,7 +132,7 @@ export function production({ projects }) {
           };
       };
       document
-        .querySelectorAll('.quote input,.quote select')
+        .querySelectorAll('.pricer input,.pricer select')
         .forEach((i) => i.addEventListener('input', run));
       run();
     },

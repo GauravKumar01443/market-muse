@@ -416,6 +416,15 @@ function findings(projects, campaigns, s) {
         view: 'production',
         title: `Platform fees took ${eur(all.fees)}`,
         text: `That is ${pct(all.fees / all.revenue)} of everything billed. Repeat clients moved to direct contracts, where platform terms allow it, avoid this cost.`,
+        figure: {
+          label: 'Platform fees',
+          value: eur(all.fees),
+          color: 'fees',
+          bars: [
+            ['Platform fees', pct(all.fees / all.revenue), all.fees],
+            ['Everything billed', '100%', all.revenue],
+          ],
+        },
       });
   }
   if (campaigns.length) {

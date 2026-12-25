@@ -3,11 +3,9 @@ import { $ } from './dom.js';
 import { MONTHS } from './format.js';
 import { account, isOwn, rows, save, state } from './state.js';
 import { pill } from './components.js';
-import { enter, moveMarker, reveal } from './motion.js';
 import { tip } from './tooltip.js';
 
 let current;
-let drawn = false;
 
 export function render(focus) {
   const [route, arg] = location.hash.slice(1).split('/');
@@ -51,7 +49,6 @@ export function render(focus) {
   if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 60;
   if (current.draw) current.draw();
   if (current.wire) current.wire();
-  moveMarker();
   document.title =
     (name === 'home'
       ? 'Know what you keep'
@@ -63,11 +60,7 @@ export function render(focus) {
   if (focus) {
     $('#view').focus({ preventScroll: true });
     scrollTo(0, 0);
-    enter($('#view'));
   }
-  // Only on arrival: changing a filter should not replay the page.
-  if (focus || !drawn) reveal($('#view'));
-  drawn = true;
 }
 
 export function status() {

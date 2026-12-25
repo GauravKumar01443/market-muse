@@ -1,5 +1,4 @@
 import * as E from '../engine.js';
-import { morphStrip } from '../motion.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
 import { legend, strip, table } from '../components.js';
@@ -99,7 +98,7 @@ export function clientPage(projects, campaigns, name) {
         $('#wOut').textContent = pct(n.margin);
         $('#wText').textContent =
           `Profit would be ${eur(n.profit)}, ${Math.abs(d) < 0.5 ? 'the same as now' : `${eur(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than now`}. ${n.margin != null && n.margin >= settings.target - 0.0005 ? 'That meets your target.' : 'That is still below your target.'}`;
-        morphStrip($('#wStrip'), strip(n));
+        $('#wStrip').innerHTML = strip(n);
       };
       ['#wP', '#wR', '#wH', '#wD'].forEach((id) => {
         if ($(id)) $(id).oninput = run;

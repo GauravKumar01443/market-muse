@@ -3,6 +3,7 @@ import { $ } from './dom.js';
 import { MONTHS } from './format.js';
 import { account, isOwn, rows, save, state } from './state.js';
 import { pill } from './components.js';
+import { toTop } from './scroll.js';
 import { tip } from './tooltip.js';
 
 let current;
@@ -59,7 +60,7 @@ export function render(focus) {
   $('.bar').hidden = name === 'home';
   if (focus) {
     $('#view').focus({ preventScroll: true });
-    scrollTo(0, 0);
+    toTop();
   }
 }
 

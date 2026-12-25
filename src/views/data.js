@@ -31,7 +31,10 @@ export function data() {
       <div class="cards">
         <div class="panel">
           ${heading('data', '<label for="files">Import CSV files</label>')}
-          <p>Projects, campaigns or both. Importing replaces the records of that kind.</p>
+          <p>
+            Projects, campaigns or both. Importing replaces the records of that kind. Amounts are in
+            euros; for USD or GBP, add the columns currency and exchange_rate.
+          </p>
           <input type="file" id="files" accept=".csv,text/csv" multiple />
           <div id="importMsg" role="alert"></div>
         </div>

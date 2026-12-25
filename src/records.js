@@ -58,7 +58,7 @@ async function importFiles(files) {
       lines.push(NOSAVE);
     }
     state.period = 'all';
-    lines.push(`${f.name}: ${r.rows.length} ${r.kind} imported.`);
+    lines.push(`${f.name}: ${r.rows.length} ${r.kind} imported.`, ...r.notes);
   }
   render();
   say(lines.join('\n'), bad);
@@ -111,7 +111,7 @@ export function wireData() {
 let editing = null;
 
 function edit(kind, i) {
-  const cols = kind === 'projects' ? E.PROJECT_COLS : E.CAMPAIGN_COLS;
+  const cols = kind === 'projects' ? [...E.PROJECT_COLS, 'paid'] : E.CAMPAIGN_COLS;
   const r = i < 0 ? null : state[kind][i];
   const one = kind.slice(0, -1);
   const label = (c) =>
@@ -140,14 +140,16 @@ function edit(kind, i) {
   $('#recFields').innerHTML = cols
     .map((c) => {
       const v = r
-        ? r[c]
-        : c === 'units'
-          ? 1
-          : c === 'month'
-            ? new Date().toISOString().slice(0, 7)
-            : E.TEXT.has(c)
-              ? ''
-              : 0;
+        ? (r[c] ?? '')
+        : c === 'paid'
+          ? ''
+          : c === 'units'
+            ? 1
+            : c === 'month'
+              ? new Date().toISOString().slice(0, 7)
+              : E.TEXT.has(c)
+                ? ''
+                : 0;
       const attr =
         c === 'month'
           ? 'type="month" pattern="\\d{4}-\\d{2}" placeholder="YYYY-MM"'
@@ -156,7 +158,7 @@ function edit(kind, i) {
               (['client', 'type', 'channel'].includes(c) ? ` list="l-${c}"` : '')
             : 'type="number" min="0" step="any"';
       return (
-        `<label>${label(c)}<input name="${c}" ${attr} value="${esc(v)}" required></label>` +
+        `<label>${label(c)}<input name="${c}" ${attr} value="${esc(v)}"${c === 'paid' ? '' : ' required'}></label>` +
         (['client', 'type', 'channel'].includes(c)
           ? `<datalist id="l-${c}">${(isOwn() || c !== 'client' ? sugg(c) : []).map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`
           : '')
@@ -171,8 +173,12 @@ $('#recForm').onsubmit = (ev) => {
   const { kind, i } = editing;
   const raw = Object.fromEntries(new FormData(ev.target));
   const num = {};
-  for (const [k, v] of Object.entries(raw)) num[k] = E.TEXT.has(k) ? v : v === '' ? NaN : Number(v);
+  for (const [k, v] of Object.entries(raw))
+    if (k !== 'paid' || v !== '') num[k] = E.TEXT.has(k) ? v : v === '' ? NaN : Number(v);
+  const old = i < 0 ? {} : state[kind][i];
+  for (const c of ['source_currency', 'source_rate']) if (old[c] != null) num[c] = old[c];
   const { row, errors } = E.readRow(kind, num);
+  errors.push(...E.check(kind, row));
   if (kind === 'campaigns' && row.clicks > row.impressions)
     errors.push('Clicks cannot be higher than impressions.');
   if (errors.length) {

@@ -112,9 +112,9 @@ export function ask({ projects, campaigns }) {
           else {
             by = 'Not answered';
             a =
-              r.status === 429
-                ? 'Too many questions in a short time. Wait a minute, then ask again.'
-                : j.error;
+              j.error ||
+              (r.status === 429 &&
+                'Too many questions in a short time. Wait a minute, then ask again.');
           }
         } catch {
           by = 'Not answered';

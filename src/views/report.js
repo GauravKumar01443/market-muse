@@ -26,8 +26,9 @@ export function report({ projects, campaigns }) {
       const e = E.economics(projects, settings.rate);
       const cs = E.group(projects, 'client', settings.rate).sort((a, b) => b.profit - a.profit);
       const f = E.findings(projects, campaigns, settings);
+      const due = E.receivables(projects);
       body = /* HTML */ `<h1>
-          ${e.profit >= 0 ? `${eur(e.profit)} kept of ${eur(e.revenue)} billed` : `${eur(-e.profit)} lost on ${eur(e.revenue)} billed`}
+          ${e.profit >= 0 ? `${eur(e.profit)} kept of ${eur(e.revenue)} billed` : !e.revenue ? `${eur(e.cost)} of work not billed yet` : `${eur(-e.profit)} lost on ${eur(e.revenue)} billed`}
         </h1>
         <p class="lede">
           Studio results, ${span}. ${e.n} projects, ${pct(e.margin)} margin against a
@@ -50,8 +51,9 @@ export function report({ projects, campaigns }) {
           ${f.length ? findingList(f, false) : '<p>Nothing stands out in this period.</p>'}
         </section>
         <p class="note">
-          Profit is after freelancers, tools, platform fees and the owner’s time at
-          €${settings.rate} an hour.
+          ${due.outstanding > 0 ? `${eur(due.outstanding)} of this billing has not been received yet. It is owed, not lost. ` : ''}Profit
+          is after freelancers, tools, platform fees and the owner’s time at €${settings.rate} an
+          hour.
         </p>`;
     }
   } else if (R.kind === 'quote') {
@@ -147,8 +149,18 @@ export function report({ projects, campaigns }) {
           render();
           $('#rClient').focus();
         };
-      $('#print').onclick = () => window.print();
       const q = state.quote;
+      const short = () => (R.kind === 'quote' && q ? -E.leftFrom(q.price, q.fee, q.cost) : 0);
+      $('#print').onclick = () => {
+        if (
+          short() > 0.5 &&
+          !confirm(
+            `This price is ${eur(short())} below the cost of the job, after the platform fee. Print the quote anyway?`,
+          )
+        )
+          return;
+        window.print();
+      };
       if (R.kind === 'quote' && q) {
         const draw = () => {
           q.client = $('#uClient').value.trim();
@@ -164,7 +176,9 @@ export function report({ projects, campaigns }) {
           $('#toolNote').textContent =
             m == null
               ? 'Enter a price.'
-              : `Only you see this: at ${eur(q.price)} you keep ${pct(m)}, ${m >= settings.target - 0.0005 ? 'which meets' : 'which is below'} your ${pct(settings.target)} target.`;
+              : short() > 0.5
+                ? `Only you see this: this price loses ${eur(short())}. The job costs ${eur(q.cost)}${q.fee ? `, and the platform takes ${eur(q.price * q.fee)}` : ''}. Charge at least ${eur(E.priceFor(q.cost, q.fee, 0) ?? q.cost)} to cover it.`
+                : `Only you see this: at ${eur(q.price)} you keep ${pct(m)}, ${m >= settings.target - 0.0005 ? 'which meets' : 'which is below'} your ${pct(settings.target)} target.`;
           $('#qDoc').innerHTML = /* HTML */ `<h1>Quote${q.title ? ': ' + esc(q.title) : ''}</h1>
             <p class="lede">
               ${q.client ? 'For ' + esc(q.client) + '. ' : ''}Valid until ${until}.

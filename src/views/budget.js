@@ -33,10 +33,14 @@ export function budget({ campaigns }) {
     };
   };
   const r = E.plan(campaigns, { gross: g, total, b: P.b, cap: P.cap });
+  const spent = E.campaign(campaigns, g);
   if (!r)
     return {
       html: /* HTML */ `<h1>${esc(P.brand)} has no sales to plan from</h1>
-        <p class="lede">The planner needs at least one campaign with both spend and sales.</p>
+        <p class="lede">
+          ${spent.invested ? `${eur(spent.invested)} went into ads and creative, with no sales recorded. ` : ''}The
+          planner needs at least one campaign with both spend and sales.
+        </p>
         <div class="panel bare one"><div class="fields">${pick}</div></div>`,
       wire: wireBrand,
     };
@@ -48,6 +52,7 @@ export function budget({ campaigns }) {
   const rows = r.channels.slice().sort((a, b) => b.next - b.now - (a.next - a.now));
   const topS = Math.max(...r.channels.flatMap((x) => [x.now, x.next]), 1);
   const excluded = new Set(campaigns.map((x) => x.channel)).size - r.channels.length;
+  const none = r.channels.filter((x) => !x.sales);
   return {
     html: /* HTML */ `<h1>
         ${gain > 1 ? `${esc(P.brand)} could gain about ${eur(gain)} in profit` : gain < -1 ? `This budget would lower ${esc(P.brand)}’s profit by ${eur(-gain)}` : `${esc(P.brand)}’s budget is already well placed`}
@@ -143,7 +148,7 @@ export function budget({ campaigns }) {
         <p class="note">
           The last column is sales after product costs. Below €1.00, extra spend on that channel
           loses
-          money.${excluded ? ` ${excluded} channel${excluded > 1 ? 's' : ''} without both spend and sales left out.` : ''}
+          money.${excluded ? ` ${excluded} channel${excluded > 1 ? 's' : ''} without ad spend left out.` : ''}${none.length ? ` ${none.map((x) => esc(x.name)).join(', ')}: ${eur(none.reduce((t, x) => t + x.now, 0))} spent with no sales recorded. The plan cuts it as far as your change limit allows; check the tracking, then consider stopping it.` : ''}
         </p>
       </section>`,
     draw: () => budgetChart($('#c5'), curve, total),

@@ -38,7 +38,8 @@ There is also a monthly overview, a private studio report, a client report witho
 - Correlation only. The revisions chart shows a pattern, not a cause.
 - Campaign sales are whatever the ad platform reported, which can count one sale twice.
 - One product margin applies to all brands. Real brands differ.
-- Euros only, no direct links to ad platforms.
+- Everything is shown in euros. A CSV may hold USD or GBP if each row has `currency` and `exchange_rate` (euros for one unit); without a rate the file is refused. No direct links to ad platforms.
+- Payments are optional. A project without a recorded payment is reported as unknown, not as unpaid.
 
 ## Run it
 
@@ -69,3 +70,5 @@ Plain JavaScript with no framework: the app is a set of pages over one small sta
 ## Deploy
 
 Import the repository in Netlify; `netlify.toml` has the settings. Turn on Identity for accounts. Questions use Netlify AI Gateway, which starts working after the first production deploy and uses Netlify credits.
+
+Questions are counted on the server. The defaults are 100 a day for the site and 20 for each visitor, plus 6 a minute; set `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` to change the daily numbers. If the count cannot be saved, the question is not sent.

@@ -14,16 +14,17 @@ export function clientPage(projects, campaigns, name) {
       html: `${back}<h1>No records for this client</h1><p class="lede">Choose a longer period, or go back to all clients.</p>`,
     };
   const e = E.economics(ps, settings.rate);
+  const due = E.receivables(ps);
   const k = cs.length ? E.campaign(cs, settings.gross) : null;
   const w =
     state.whatIf[name] || (state.whatIf[name] = { price: 0, rounds: 10, hours: 3, direct: false });
   const most = Math.max(0, ...ps.map((r) => r.revisions));
   if (w.rounds > most) w.rounds = most;
   return {
-    html: `${back}<h1>${esc(name)}${ps.length ? (e.profit >= 0 ? `: ${eur(e.profit)} kept` : `: ${eur(-e.profit)} lost`) : ''}</h1>
+    html: `${back}<h1>${esc(name)}${ps.length ? (e.profit >= 0 ? `: ${eur(e.profit)} kept` : e.revenue ? `: ${eur(-e.profit)} lost` : `: ${eur(e.cost)} not billed yet`) : ''}</h1>
       ${
         ps.length
-          ? `<p class="lede">${eur(e.revenue)} billed across ${e.n} project${e.n > 1 ? 's' : ''}, a ${pct(e.margin)} margin against your ${pct(settings.target)} target. You earned ${e.earnedPerHour == null ? 'n/a' : eur(e.earnedPerHour)} per hour.</p><div class="panel bare">${flow(e)}</div>
+          ? `<p class="lede">${e.revenue ? `${eur(e.revenue)} billed across ${e.n} project${e.n > 1 ? 's' : ''}, a ${pct(e.margin)} margin against your ${pct(settings.target)} target. You earned ${e.earnedPerHour == null ? 'n/a' : eur(e.earnedPerHour)} per hour.` : `${e.n} project${e.n > 1 ? 's have' : ' has'} costs but no billing. It becomes a loss only if the work is never billed.`}${due.outstanding > 0 ? ` ${eur(due.outstanding)} is still owed. That is not a loss.` : ''}</p><div class="panel bare">${flow(e)}</div>
       <div class="part job"><h2>Test new terms</h2><p class="lede">Replays these projects with different terms. It assumes the client still buys the same work.</p><div class="panel">
         <div class="terms"><div class="frame"><div class="head"><p><span>Margin on new terms</span><strong id="wOut"></strong></p></div><p class="trend" id="wGap"></p><button type="button" id="wFit">Find the price that hits ${pct(settings.target)}</button></div><div id="wStrip"></div></div>
         <p class="learn">${icon('overview')}<span id="wText" aria-live="polite"></span></p>
@@ -102,11 +103,12 @@ export function clientPage(projects, campaigns, name) {
         $('#wOut').textContent = pct(n.margin);
         $('#wText').textContent =
           `Profit would be ${eur(n.profit)}, ${Math.abs(d) < 0.5 ? 'the same as now' : `${eur(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than now`}. ${n.margin != null && n.margin >= settings.target - 0.0005 ? 'That meets your target.' : 'That is still below your target.'}`;
-        const gap = Math.round(n.margin * 100) - Math.round(settings.target * 100);
+        const met = n.margin >= settings.target - 0.0005;
+        const even = Math.abs(n.margin - settings.target) < 0.0005;
         $('#wGap').innerHTML =
           n.margin == null
             ? ''
-            : `<span class="${gap < 0 ? 'down' : 'up'}"><i aria-hidden="true">${gap < 0 ? '↓' : '↑'}</i>${gap === 0 ? 'On target' : `${Math.abs(gap)} point${Math.abs(gap) === 1 ? '' : 's'} ${gap < 0 ? 'below' : 'above'} target`}</span>`;
+            : `<span class="${met ? 'up' : 'down'}"><i aria-hidden="true">${met ? '↑' : '↓'}</i>${even ? 'On target' : met ? `${E.points(n.margin, settings.target)} above target` : `${E.points(settings.target, n.margin)} below target`}</span>`;
         $('#wStrip').innerHTML = flow(n);
       };
       ['#wP', '#wR', '#wH', '#wD'].forEach((id) => {

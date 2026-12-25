@@ -106,12 +106,14 @@ export function production({ projects }) {
         });
         $('#qOut').innerHTML =
           q && q.price != null && Number.isFinite(q.price)
-            ? `<div class="head"><p><span>Charge at least</span><strong class="price">${eur(q.price)}</strong></p></div><p>Expected cost ${eur(q.cost)}, plus fees and your ${pct(settings.target)} margin. At your past prices this would be ${eur(q.pastPrice)}. Based on ${q.n} project${q.n > 1 ? 's' : ''} averaging ${q.avgRevisions.toFixed(1)} revision rounds.</p><button type="button" class="primary" id="mkQuote">Create a client quote</button>`
-            : '<div class="head"><p><strong>No price works</strong></p></div><p>The platform fee and target margin together take the whole price. Lower one of them.</p>';
+            ? `<div class="head"><p><span>Charge at least</span><strong class="price">${eur(q.price)}</strong></p></div><p>Expected cost ${eur(q.cost)}, plus fees and your ${pct(settings.target)} margin. At your past prices this would be ${eur(q.pastPrice)}. Based on ${q.n} project${q.n > 1 ? 's' : ''} averaging ${q.avgRevisions.toFixed(1)} revision rounds.${q.kept ? ' Saving that many hours per round would leave no time for the job itself, so this price keeps the full time. Check the hours per round.' : ''}</p><button type="button" class="primary" id="mkQuote">Create a client quote</button>`
+            : q && q.problem
+              ? `<div class="head"><p><strong>No safe price yet</strong></p></div><p>${{ units: 'Enter how many units the job has.', history: 'Your past jobs of this type have no units recorded, so the cost of one cannot be worked out. Add the units under Data.', costs: 'Your past jobs of this type have no costs or hours recorded, so any price would be a guess. Add them under Data.' }[q.problem]}</p>`
+              : '<div class="head"><p><strong>No price works</strong></p></div><p>The platform fee and target margin together take the whole price. Lower one of them.</p>';
         if ($('#mkQuote'))
           $('#mkQuote').onclick = () => {
             const fee = num('#qFee') / 100;
-            const units = Math.max(1, num('#qUnits'));
+            const units = num('#qUnits');
             const rev = num('#qRev');
             state.quote = {
               type: $('#qType').value,

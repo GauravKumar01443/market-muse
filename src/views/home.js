@@ -1,6 +1,6 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
-import { area, byMonth, icon, learn, mini, trend } from '../components.js';
+import { area, byMonth, learn, mini, trend } from '../components.js';
 import { esc, eur, mon, pct } from '../format.js';
 import { isOwn, state } from '../state.js';
 
@@ -63,7 +63,7 @@ export function home({ projects, campaigns }) {
             'Your hours',
             e.hours.toLocaleString('en-GB'),
             trend(sh, null),
-            art(sh, 'time', (v) => v + ' hours'),
+            art(sh, 'line', (v) => v + ' hours'),
           ),
     ],
     [
@@ -76,14 +76,14 @@ export function home({ projects, campaigns }) {
           'Billed',
           eur(e.revenue),
           trend(sb),
-          art(sb, 'free', (v) => eur(v) + ' billed'),
+          art(sb, 'kept', (v) => eur(v) + ' billed'),
         ) +
           mini(
             'small',
             'Freelancers',
             eur(e.freelancers),
             trend(sf, null),
-            art(sf, 'tools', (v) => eur(v) + ' paid'),
+            art(sf, 'line', (v) => eur(v) + ' paid'),
           ),
     ],
     [
@@ -96,14 +96,14 @@ export function home({ projects, campaigns }) {
           'Campaign sales',
           eur(k.revenue),
           trend(ss),
-          art(ss, 'fees', (v) => eur(v) + ' in sales'),
+          art(ss, 'kept', (v) => eur(v) + ' in sales'),
         ) +
           mini(
             'small',
             'Ad spend',
             eur(k.spend),
             trend(sa, null),
-            art(sa, 'kept', (v) => eur(v) + ' spent'),
+            art(sa, 'line', (v) => eur(v) + ' spent'),
           ),
     ],
     [
@@ -115,10 +115,10 @@ export function home({ projects, campaigns }) {
           'big',
           `Expected profit, ${esc(best)}`,
           eur(pl.after),
-          `<p class="trend"><span class="up"><i aria-hidden="true">↑</i>+${eur(pl.after - pl.before)}</span> <small>vs the past split</small></p>`,
+          `<p class="trend"><span class="up">+${eur(pl.after - pl.before)}</span> <small>vs the past split</small></p>`,
           area(
             bcv.pts.map((x) => x.best),
-            'tools',
+            'kept',
             bcv.pts.map((x) => `${eur(x.total)} budget\n${eur(x.best)} profit`),
           ),
         ) +
@@ -132,7 +132,7 @@ export function home({ projects, campaigns }) {
     ],
   ];
   return {
-    html: /* HTML */ `<h1>See what your studio really <em>keeps</em></h1>
+    html: /* HTML */ `<h1>See what your studio really keeps</h1>
       <p class="lede">
         Market Muse shows what is left from each client, video and campaign once everyone is paid,
         including you.
@@ -141,28 +141,33 @@ export function home({ projects, campaigns }) {
         <a class="btn" href="#overview">${isOwn() ? 'Open my studio' : 'Explore the demo studio'}</a
         ><a class="btn ghost" href="#data">Add my own data</a>
       </div>
-      <div class="cards">
-        ${cards.map(([v, t, d, fig]) => `<a class="feature" href="#${v}">${fig ? `<div class="viz">${fig}</div>` : ''}<h2>${icon(v)}${t}</h2><p>${d}</p>${learn(said[v])}</a>`).join('')}
-      </div>
-      ${isOwn() ? '' : '<p class="note mid">These figures come from the demo studio. Its clients and results are invented.</p>'}
-      <section class="job">
+      <section>
         <h2>That <span id="hJob">€3,000</span> job. How much did you keep?</h2>
         <p class="note">Move the sliders to match a job of your own.</p>
-        <div id="hStrip" class="strip tall">
-          ${[
-            ['kept', 'You keep'],
-            ['free', 'Freelancers'],
-            ['fees', 'Platform'],
-            ['time', 'Your time'],
-          ]
-            .map(([k2, n]) => `<div class="clip k-${k2}"><b></b><em>${n}</em></div>`)
-            .join('')}
-        </div>
-        <p id="hOut" aria-live="polite"></p>
-        <div class="sliders">
-          ${T.map(([id, n, lo, hi, st, v, u]) => `<label><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
+        <div class="job">
+          <div class="sliders">
+            ${T.map(([id, n, lo, hi, st, v, u]) => `<label><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
+          </div>
+          <div class="out">
+            <div id="hStrip" class="strip tall">
+              ${[
+                ['kept', 'You keep'],
+                ['free', 'Freelancers'],
+                ['fees', 'Platform'],
+                ['time', 'Your time'],
+              ]
+                .map(([k2, n]) => `<div class="clip k-${k2}"><b></b><em>${n}</em></div>`)
+                .join('')}
+            </div>
+            <p id="hOut" aria-live="polite"></p>
+          </div>
         </div>
       </section>
+      <div class="cards">
+        <h2 class="head">What you can do with it</h2>
+        ${cards.map(([v, t, d, fig]) => `<a class="feature" href="#${v}"><div><h2>${t}</h2><p>${d}</p>${learn(said[v])}</div>${fig ? `<div class="viz">${fig}</div>` : ''}</a>`).join('')}
+      </div>
+      ${isOwn() ? '' : '<p class="note mid">These figures come from the demo studio. Its clients and results are invented.</p>'}
       ${projects.length && f.length ? `<section><h2>${isOwn() ? 'What your numbers show' : 'What it found in the demo studio'}</h2>${isOwn() ? '' : '<p class="note">Sample data. The clients and results are invented.</p>'}<ul class="finds">${f.map((i) => `<li><h3>${esc(i.title)}</h3><p>${esc(i.text)}</p><a href="#${i.client ? 'clients/' + encodeURIComponent(i.client) : i.view}">${i.client ? 'Test a fix' : 'See ' + i.view}</a></li>`).join('')}</ul></section>` : ''}
       <section>
         <h2>Figures you can check</h2>

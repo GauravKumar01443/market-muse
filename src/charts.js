@@ -27,12 +27,7 @@ export function monthChart(el, ms, pick) {
   const x = (i) => L + (ms.length > 1 ? (i * (W - L - R)) / (ms.length - 1) : (W - L - R) / 2);
   const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
   const every = Math.ceil(ms.length / Math.max(2, Math.floor((W - L) / 62)));
-  const fill = (k, c) =>
-    ms.length < 2
-      ? ''
-      : `<defs><linearGradient id="g-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${c})" stop-opacity=".38"/><stop offset="1" stop-color="var(--${c})" stop-opacity="0"/></linearGradient></defs><path d="${ms.map((m, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(m[k])).join('')}L${x(ms.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z" fill="url(#g-${k})"/>`;
   const line = (k, c) =>
-    fill(k, c) +
     `<path d="${ms.map((m, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(m[k])).join('')}" fill="none" stroke="var(--${c})" stroke-width="2" stroke-linejoin="round"/>` +
     ms
       .map(
@@ -56,7 +51,7 @@ export function monthChart(el, ms, pick) {
       )
       .join('') +
     `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--soft)" hidden/>` +
-    line('revenue', 'free') +
+    line('revenue', 'line') +
     line('profit', 'kept') +
     `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="hit"/></svg>`;
   const hit = el.querySelector('#hit');
@@ -229,7 +224,7 @@ export function clientChart(el, cs) {
     data
       .map(
         (c) =>
-          `<a href="#clients/${encodeURIComponent(c.name)}" aria-label="${esc(c.name)}, ${pct(c.margin)} margin" data-tip="${esc(`${c.name}\n${eur(c.revenue)} billed, ${pct(c.margin)} margin\n${c.hours} hours, ${eur(c.profit)} profit`)}"><circle cx="${x(c.revenue)}" cy="${y(c.margin)}" r="${rad(c)}" fill="var(--${c.margin >= tg ? 'kept' : 'free'})" fill-opacity=".8" stroke="var(--page)" stroke-width="2"/></a>`,
+          `<a href="#clients/${encodeURIComponent(c.name)}" aria-label="${esc(c.name)}, ${pct(c.margin)} margin" data-tip="${esc(`${c.name}\n${eur(c.revenue)} billed, ${pct(c.margin)} margin\n${c.hours} hours, ${eur(c.profit)} profit`)}"><circle cx="${x(c.revenue)}" cy="${y(c.margin)}" r="${rad(c)}" fill="var(--${c.margin >= tg ? 'kept' : 'low'})" fill-opacity=".8" stroke="var(--page)" stroke-width="2"/></a>`,
       )
       .join('') +
     data.map(label).join('') +
@@ -282,7 +277,7 @@ export function budgetChart(el, cv, total) {
       .map((p) => x(p.total).toFixed(1) + ' ' + y(p.best).toFixed(1))
       .join(
         'L',
-      )}Z" fill="var(--kept)" fill-opacity=".14"/><path d="${path('past')}" fill="none" stroke="var(--past)" stroke-width="2.500"/><path d="${path('best')}" fill="none" stroke="var(--kept)" stroke-width="2.500"/>` +
+      )}Z" fill="var(--kept)" fill-opacity=".1"/><path d="${path('past')}" fill="none" stroke="var(--past)" stroke-width="2.500"/><path d="${path('best')}" fill="none" stroke="var(--kept)" stroke-width="2.500"/>` +
     `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--soft)" hidden/><rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="hit5"/></svg>`;
   const hit = el.querySelector('#hit5');
   const cx = el.querySelector('.cx');

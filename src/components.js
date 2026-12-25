@@ -35,30 +35,7 @@ export const table = (head, body) =>
 export const empty = (what) =>
   `<h1>No ${what} in this period</h1><p class="lede">Choose a longer period, or <a href="#data">add ${what}</a>.</p>`;
 
-const ICON = {
-  overview: '<path d="M4 19V9M10 19V5M16 19v-7M21 19H2"/>',
-  clients:
-    '<circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.6-4 3-6 6.500-6s5.900 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18.500 14.500c1.800.9 2.800 2.700 3 5.500"/>',
-  production:
-    '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.500v5l4.500-2.500z"/>',
-  campaigns: '<path d="M4 10v4l11 5V5zM15 9.500a3 3 0 0 1 0 5M7 15.500V20h3v-3"/>',
-  budget:
-    '<path d="M4 7h10M18 7h2M4 17h3M11 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  ask: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
-  report: '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>',
-  data: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3"/>',
-  method: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>',
-  home: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.500v5l4.500-2.500z"/>',
-};
-
-export const icon = (k) =>
-  `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-
-export const pill = (k, t) => `<p class="pill">${icon(k)}${t}</p>`;
-
-/* A small filled line with a readout on hover. labels: one line of text per point. */
-let areaId = 0;
-
+/* A small line with a readout on hover. labels: one line of text per point. */
 export function area(vals, color, labels = []) {
   if (!vals.length) vals = [0];
   if (vals.length < 2) {
@@ -67,14 +44,12 @@ export function area(vals, color, labels = []) {
   }
   const lo = Math.min(0, ...vals);
   const hi = Math.max(...vals, lo + 1e-9);
-  const id = 'a' + ++areaId;
   const ys = vals.map((v) => +(6 + ((hi - v) / (hi - lo)) * 90).toFixed(2));
   const pt = ys.map((y, i) => `${((i / (vals.length - 1)) * 100).toFixed(2)} ${y}`);
-  return `<span class="spark" style="--c:var(--${color})" data-spark="${esc(JSON.stringify({ ys, labels }))}"><svg class="area" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--${color})" stop-opacity=".55"/><stop offset="1" stop-color="var(--${color})" stop-opacity="0"/></linearGradient></defs><path d="M${pt.join('L')}L100 100L0 100Z" fill="url(#${id})"/><path d="M${pt.join('L')}" fill="none" stroke="var(--${color})" stroke-width="2.500" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><i hidden></i></span>`;
+  return `<span class="spark" style="--c:var(--${color})" data-spark="${esc(JSON.stringify({ ys, labels }))}"><svg class="area" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${pt.join('L')}L100 100L0 100Z" fill="var(--${color})" fill-opacity=".07"/><path d="M${pt.join('L')}" fill="none" stroke="var(--${color})" stroke-width="1.750" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><i hidden></i></span>`;
 }
 
-export const learn = (t) =>
-  t ? `<p class="learn">${icon('overview')}<span>${esc(t)}</span></p>` : '';
+export const learn = (t) => (t ? `<p class="learn">${esc(t)}</p>` : '');
 
 /* Calendar months from first to last, with empty months as zero. */
 export function byMonth(rows, f) {
@@ -99,7 +74,7 @@ export function trend(ser, upGood = true) {
   const d = was > 0 ? Math.round((add(b) / was - 1) * 100) : null;
   if (d == null) return '';
   const span = (q) => (q.length > 1 ? mon(q[0].m).slice(0, 3) + '–' : '') + mon(q[q.length - 1].m);
-  return `<p class="trend"><span class="${d === 0 ? 'flat' : upGood === null ? 'flat' : d > 0 === upGood ? 'up' : 'down'}"><i aria-hidden="true">${d > 0 ? '↑' : d < 0 ? '↓' : '='}</i>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}%</span> <small>${span(b)} vs ${span(a)}</small></p>`;
+  return `<p class="trend"><span class="${d === 0 ? 'flat' : upGood === null ? 'flat' : d > 0 === upGood ? 'up' : 'down'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}%</span> <small>${span(b)} vs ${span(a)}</small></p>`;
 }
 
 export const mini = (cls, name, value, note, art) =>

@@ -1,3 +1,4 @@
+import { ACCOUNTS, AI } from '../flags.js';
 import { pct, x1 } from '../format.js';
 import { heading } from '../components.js';
 import { state } from '../state.js';
@@ -7,8 +8,8 @@ export function method() {
   return {
     html: /* HTML */ `<h1>How Market Muse works</h1>
       <p class="lede">
-        Every figure comes from fixed formulas you can check by hand. AI is used only for questions
-        you write on the Ask page; the quick answers there are calculated.
+        Every figure comes from fixed formulas you can check by hand.
+        ${AI ? 'AI is used only for questions you write on the Ask page; the quick answers there are calculated.' : 'That includes the answers on the Ask page, which are calculated from your records without AI.'}
       </p>
       <div class="cards">
         <div class="card">
@@ -76,9 +77,8 @@ export function method() {
         <div class="card">
           ${heading('data', 'Your data')}
           <p>
-            Without an account, records stay in this browser. If you sign in, they are also saved to
-            your account on servers in Frankfurt, and only you can load them. The AI receives totals
-            when you press Ask, never project or campaign names.
+            ${ACCOUNTS ? 'Without an account, records stay in this browser. If you sign in, they are also saved to your account on servers in Frankfurt, and only you can load them.' : 'Records stay in this browser and are not sent anywhere. To use them on another device, export them as CSV and import them there.'}
+            ${AI ? 'The AI receives totals when you press Ask, never project or campaign names.' : ''}
           </p>
         </div>
         <div class="card">

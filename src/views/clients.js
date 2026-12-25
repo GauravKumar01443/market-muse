@@ -23,17 +23,20 @@ export function clients({ projects, campaigns }, name) {
   const cs = E.group(projects, 'client', settings.rate).sort((a, b) => b.profit - a.profit);
   const top = cs[0];
   const total = E.economics(projects, settings.rate);
-  const under = cs.filter((c) => c.revenue && c.margin < settings.target);
+  const rated = cs.filter((c) => c.revenue);
+  const under = rated.filter((c) => c.margin < settings.target);
+  const open = cs.length - rated.length;
   return {
     html: /* HTML */ `<h1>
-        ${top.profit <= 0 ? 'No client is profitable yet' : total.profit <= 0 ? `${esc(top.name)} is your most profitable client` : `${esc(top.name)} brings in ${pct(top.profit / total.profit)} of your profit`}
+        ${top.profit <= 0 ? 'No client is profitable yet' : total.profit <= 0 ? `${esc(top.name)} is your most profitable client` : top.profit > total.profit ? `${esc(top.name)} earns more than your whole profit` : `${esc(top.name)} brings in ${pct(top.profit / total.profit)} of your profit`}
       </h1>
       <p class="lede">
-        ${under.length ? `${under.length} of ${cs.length} clients fall short of your ${pct(settings.target)} target margin.` : `Every client meets your ${pct(settings.target)} target margin.`}
+        ${!rated.length ? 'No client has been billed yet.' : under.length ? `${under.length} of ${rated.length} clients fall short of your ${pct(settings.target)} target margin.` : `Every client meets your ${pct(settings.target)} target margin.`}
+        ${open && rated.length ? `${open} more ${open > 1 ? 'have' : 'has'} costs but no billing yet, so ${open > 1 ? 'they have' : 'it has'} no margin.` : ''}
         Open a client to test new terms.
       </p>
       <div class="card">
-        ${frame('Clients on target', `${cs.length - under.length} of ${cs.length}`, `<ul class="legend"><li><i class="k-kept"></i>Meets ${pct(settings.target)}</li><li><i class="k-free"></i>Below ${pct(settings.target)}</li></ul>`, '<div class="chart" id="c4"></div>')}
+        ${frame('Clients on target', `${rated.length - under.length} of ${rated.length}`, `<ul class="legend"><li><i class="k-kept"></i>Meets ${pct(settings.target)}</li><li><i class="k-free"></i>Below ${pct(settings.target)}</li></ul>`, '<div class="chart" id="c4"></div>')}
         ${heading('clients', 'Big clients, good clients?')}
         <p>
           Each bubble is a client. Higher means a better margin, further right means more billing,

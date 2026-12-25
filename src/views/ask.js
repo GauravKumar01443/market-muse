@@ -1,6 +1,8 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { heading, icon } from '../components.js';
+import { AI } from '../flags.js';
+import { reply } from '../reply.js';
 import { state } from '../state.js';
 
 export function ask({ projects, campaigns }) {
@@ -12,15 +14,14 @@ export function ask({ projects, campaigns }) {
   return {
     html: /* HTML */ `<h1>Ask about your numbers</h1>
       <p class="lede">
-        Quick answers are calculated from your records. For anything else, write your own question
-        for the AI.
+        ${AI ? 'Quick answers are calculated from your records. For anything else, write your own question for the AI.' : 'Every answer is calculated from your records. Pick a question or write your own.'}
       </p>
       <div class="cards trio">
         ${qs.map(([k, q, i]) => `<button type="button" class="feature" data-q="${k}">${icon(i)}<h3>${q}</h3><span class="go">Show the answer</span></button>`).join('')}
       </div>
       <div class="panel check-it ask">
         <form id="askForm">
-          ${heading('ask', '<label for="q">Ask the AI</label>')}
+          ${heading('ask', `<label for="q">${AI ? 'Ask the AI' : 'Ask your own question'}</label>`)}
           <textarea
             id="q"
             maxlength="500"
@@ -29,9 +30,7 @@ export function ask({ projects, campaigns }) {
           ></textarea>
           <button class="primary" id="askBtn">Ask</button>
           <p class="note">
-            The AI gets client, deliverable, month, brand and channel totals for the selected
-            period, never project or campaign
-            names${state.settings.hide ? '. Client names are hidden' : '. To hide client names too, turn that on under Assumptions'}.
+            ${AI ? `The AI gets client, deliverable, month, brand and channel totals for the selected period, never project or campaign names${state.settings.hide ? '. Client names are hidden' : '. To hide client names too, turn that on under Assumptions'}.` : 'Ask in English about profit, margin, billing, hours, costs, ad spend or return, by client, deliverable, channel or month. Your question stays in this browser.'}
           </p>
         </form>
         <div id="log" class="frame" aria-live="polite"></div>
@@ -59,6 +58,7 @@ export function ask({ projects, campaigns }) {
               if (m.brand)
                 a.onclick = () => {
                   state.plan.brand = m.brand;
+                  state.plan.client_id = null;
                   state.plan.total = null;
                 };
               d.append(a);
@@ -67,6 +67,14 @@ export function ask({ projects, campaigns }) {
           }),
         );
       };
+      const linked = (r) => ({
+        brand: r.budget,
+        link: r.client
+          ? ['#clients/' + encodeURIComponent(r.client), 'Test new terms for ' + r.client]
+          : r.budget
+            ? ['#budget', 'Open the plan for ' + r.budget]
+            : null,
+      });
       const add = (m) => {
         state.log.unshift(m);
         state.log.length = Math.min(state.log.length, 12);
@@ -80,12 +88,7 @@ export function ask({ projects, campaigns }) {
               q: b.querySelector('h3').textContent,
               a: r.text,
               by: 'Calculated from your records',
-              brand: r.budget,
-              link: r.client
-                ? ['#clients/' + encodeURIComponent(r.client), 'Test new terms for ' + r.client]
-                : r.budget
-                  ? ['#budget', 'Open the plan for ' + r.budget]
-                  : null,
+              ...linked(r),
             });
           }),
       );
@@ -94,6 +97,17 @@ export function ask({ projects, campaigns }) {
         const btn = $('#askBtn');
         const question = $('#q').value.trim();
         if (!question) return;
+        const own = () => {
+          const r = reply(question, projects, campaigns, state.settings);
+          add({
+            q: question,
+            a: r.text,
+            by: r.found === false ? 'Not answered' : 'Calculated from your records',
+            ...linked(r),
+          });
+          if (r.found !== false) $('#q').value = '';
+        };
+        if (!AI) return own();
         btn.disabled = true;
         btn.textContent = 'Asking…';
         let a;
@@ -112,9 +126,9 @@ export function ask({ projects, campaigns }) {
           else {
             by = 'Not answered';
             a =
-              r.status === 429
-                ? 'Too many questions in a short time. Wait a minute, then ask again.'
-                : j.error;
+              j.error ||
+              (r.status === 429 &&
+                'Too many questions in a short time. Wait a minute, then ask again.');
           }
         } catch {
           by = 'Not answered';

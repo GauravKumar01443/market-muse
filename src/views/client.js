@@ -2,7 +2,7 @@ import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
 import { fill, flow, heading, icon, table, margin, payback } from '../components.js';
-import { state } from '../state.js';
+import { saveWork, state } from '../state.js';
 
 export function clientPage(projects, campaigns, name) {
   const settings = state.settings;
@@ -14,23 +14,26 @@ export function clientPage(projects, campaigns, name) {
       html: `${back}<h1>No records for this client</h1><p class="lede">Choose a longer period, or go back to all clients.</p>`,
     };
   const e = E.economics(ps, settings.rate);
+  const due = E.receivables(ps);
   const k = cs.length ? E.campaign(cs, settings.gross) : null;
+  /* kept by client id, so hidden or respelled names still find their own terms */
+  const id = [...ps, ...cs][0].client_id ?? name;
   const w =
-    state.whatIf[name] || (state.whatIf[name] = { price: 0, rounds: 10, hours: 3, direct: false });
+    state.whatIf[id] || (state.whatIf[id] = { price: 0, rounds: 10, hours: 3, direct: false });
   const most = Math.max(0, ...ps.map((r) => r.revisions));
   if (w.rounds > most) w.rounds = most;
   return {
-    html: `${back}<h1>${esc(name)}${ps.length ? (e.profit >= 0 ? `: ${eur(e.profit)} kept` : `: ${eur(-e.profit)} lost`) : ''}</h1>
+    html: `${back}<h1>${esc(name)}${ps.length ? (e.profit >= 0 ? `: ${eur(e.profit)} kept` : e.revenue ? `: ${eur(-e.profit)} lost` : `: ${eur(e.cost)} not billed yet`) : ''}</h1>
       ${
         ps.length
-          ? `<p class="lede">${eur(e.revenue)} billed across ${e.n} project${e.n > 1 ? 's' : ''}, a ${pct(e.margin)} margin against your ${pct(settings.target)} target. You earned ${e.earnedPerHour == null ? 'n/a' : eur(e.earnedPerHour)} per hour.</p><div class="panel bare">${flow(e)}</div>
+          ? `<p class="lede">${e.revenue ? `${eur(e.revenue)} billed across ${e.n} project${e.n > 1 ? 's' : ''}, a ${pct(e.margin)} margin against your ${pct(settings.target)} target. You earned ${e.earnedPerHour == null ? 'n/a' : eur(e.earnedPerHour)} per hour.` : `${e.n} project${e.n > 1 ? 's have' : ' has'} costs but no billing. It becomes a loss only if the work is never billed.`}${due.outstanding > 0 ? ` ${eur(due.outstanding)} is still owed. That is not a loss.` : ''}</p><div class="panel bare">${flow(e)}</div>
       <div class="part job"><h2>Test new terms</h2><p class="lede">Replays these projects with different terms. It assumes the client still buys the same work.</p><div class="panel">
         <div class="terms"><div class="frame"><div class="head"><p><span>Margin on new terms</span><strong id="wOut"></strong></p></div><p class="trend" id="wGap"></p><button type="button" id="wFit">Find the price that hits ${pct(settings.target)}</button></div><div id="wStrip"></div></div>
         <p class="learn">${icon('overview')}<span id="wText" aria-live="polite"></span></p>
         <div class="sliders">
-        <label><span>Price change<output id="oP"></output></span><input type="range" id="wP" min="-20" max="100" value="${Math.round(w.price * 100)}"></label>
-        <label style="--c:var(--free)"><span>Revision rounds allowed<output id="oR"></output></span><input type="range" id="wR" min="0" max="${most}" value="${w.rounds}"${most ? '' : ' disabled'}></label>
-        <label style="--c:var(--time)"><span>Hours per revision round<output id="oH"></output></span><input type="range" id="wH" min="0" max="8" step="0.5" value="${w.hours}"></label>
+        <label for="wP"><span>Price change<output id="oP"></output></span><input type="range" id="wP" min="-20" max="100" value="${Math.round(w.price * 100)}"></label>
+        <label for="wR" style="--c:var(--free)"><span>Revision rounds allowed<output id="oR"></output></span><input type="range" id="wR" min="0" max="${most}" value="${w.rounds}"${most ? '' : ' disabled'}></label>
+        <label for="wH" style="--c:var(--time)"><span>Hours per revision round<output id="oH"></output></span><input type="range" id="wH" min="0" max="8" step="0.5" value="${w.hours}"></label>
         ${e.fees > 0 ? `<label class="check"><input type="checkbox" id="wD"${w.direct ? ' checked' : ''}> Work directly, without the platform fee<small>Check the platform’s rules first. Many do not allow moving a client off the platform.</small></label>` : ''}</div>
         </div></div>
       <section>${heading('production', 'Projects')}${table(
@@ -71,11 +74,13 @@ export function clientPage(projects, campaigns, name) {
       if (k) {
         $('#toBudget').onclick = () => {
           state.plan.brand = name;
+          state.plan.client_id = null;
           state.plan.total = null;
           location.hash = '#budget';
         };
         $('#toReport').onclick = () => {
-          state.report = { kind: 'client', client: name };
+          state.report = { kind: 'client', client: name, client_id: null };
+          saveWork();
           location.hash = '#report';
         };
       }
@@ -102,15 +107,20 @@ export function clientPage(projects, campaigns, name) {
         $('#wOut').textContent = pct(n.margin);
         $('#wText').textContent =
           `Profit would be ${eur(n.profit)}, ${Math.abs(d) < 0.5 ? 'the same as now' : `${eur(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than now`}. ${n.margin != null && n.margin >= settings.target - 0.0005 ? 'That meets your target.' : 'That is still below your target.'}`;
-        const gap = Math.round(n.margin * 100) - Math.round(settings.target * 100);
+        const met = n.margin >= settings.target - 0.0005;
+        const even = Math.abs(n.margin - settings.target) < 0.0005;
         $('#wGap').innerHTML =
           n.margin == null
             ? ''
-            : `<span class="${gap < 0 ? 'down' : 'up'}"><i aria-hidden="true">${gap < 0 ? '↓' : '↑'}</i>${gap === 0 ? 'On target' : `${Math.abs(gap)} point${Math.abs(gap) === 1 ? '' : 's'} ${gap < 0 ? 'below' : 'above'} target`}</span>`;
+            : `<span class="${met ? 'up' : 'down'}"><i aria-hidden="true">${met ? '↑' : '↓'}</i>${even ? 'On target' : met ? `${E.points(n.margin, settings.target)} above target` : `${E.points(settings.target, n.margin)} below target`}</span>`;
         $('#wStrip').innerHTML = flow(n);
       };
       ['#wP', '#wR', '#wH', '#wD'].forEach((id) => {
-        if ($(id)) $(id).oninput = run;
+        if ($(id))
+          $(id).oninput = () => {
+            run();
+            saveWork();
+          };
       });
       $('#wFit').onclick = () => {
         const b = E.whatIf(ps, {
@@ -129,6 +139,7 @@ export function clientPage(projects, campaigns, name) {
         }
         $('#wP').value = up;
         run();
+        saveWork();
       };
       run();
     },

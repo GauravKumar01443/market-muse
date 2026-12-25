@@ -4,7 +4,7 @@ import { budgetChart } from '../charts.js';
 import { empty, frame, heading, learn, table } from '../components.js';
 import { esc, eur } from '../format.js';
 import { render } from '../app.js';
-import { state, within } from '../state.js';
+import { saveWork, state, within } from '../state.js';
 
 export function budget({ campaigns }) {
   const g = state.settings.gross;
@@ -15,10 +15,14 @@ export function budget({ campaigns }) {
   const brands = [...new Set(campaigns.map((x) => x.client))].sort(
     (a, b) => (chOf(b) > 1) - (chOf(a) > 1) || spendOf(b) - spendOf(a),
   );
+  /* the saved choice is a client, so it survives a new spelling or hidden names */
+  const saved = P.client_id && campaigns.find((x) => x.client_id === P.client_id);
+  if (saved) P.brand = saved.client;
   if (!brands.includes(P.brand)) {
     P.brand = brands[0];
     P.total = null;
   }
+  P.client_id = campaigns.find((x) => x.client === P.brand).client_id ?? null;
   campaigns = campaigns.filter((x) => x.client === P.brand);
   const now = spendOf(P.brand);
   const total = P.total == null ? now : P.total;
@@ -27,16 +31,22 @@ export function budget({ campaigns }) {
   const wireBrand = () => {
     $('#pBrand').onchange = (e) => {
       P.brand = e.target.value;
+      P.client_id = null;
       P.total = null;
       render();
+      saveWork();
       $('#pBrand').focus();
     };
   };
   const r = E.plan(campaigns, { gross: g, total, b: P.b, cap: P.cap });
+  const spent = E.campaign(campaigns, g);
   if (!r)
     return {
       html: /* HTML */ `<h1>${esc(P.brand)} has no sales to plan from</h1>
-        <p class="lede">The planner needs at least one campaign with both spend and sales.</p>
+        <p class="lede">
+          ${spent.invested ? `${eur(spent.invested)} went into ads and creative, with no sales recorded. ` : ''}The
+          planner needs at least one campaign with both spend and sales.
+        </p>
         <div class="panel bare one"><div class="fields">${pick}</div></div>`,
       wire: wireBrand,
     };
@@ -48,6 +58,7 @@ export function budget({ campaigns }) {
   const rows = r.channels.slice().sort((a, b) => b.next - b.now - (a.next - a.now));
   const topS = Math.max(...r.channels.flatMap((x) => [x.now, x.next]), 1);
   const excluded = new Set(campaigns.map((x) => x.channel)).size - r.channels.length;
+  const none = r.channels.filter((x) => !x.sales);
   return {
     html: /* HTML */ `<h1>
         ${gain > 1 ? `${esc(P.brand)} could gain about ${eur(gain)} in profit` : gain < -1 ? `This budget would lower ${esc(P.brand)}’s profit by ${eur(-gain)}` : `${esc(P.brand)}’s budget is already well placed`}
@@ -143,7 +154,7 @@ export function budget({ campaigns }) {
         <p class="note">
           The last column is sales after product costs. Below €1.00, extra spend on that channel
           loses
-          money.${excluded ? ` ${excluded} channel${excluded > 1 ? 's' : ''} without both spend and sales left out.` : ''}
+          money.${excluded ? ` ${excluded} channel${excluded > 1 ? 's' : ''} without ad spend left out.` : ''}${none.length ? ` ${none.map((x) => esc(x.name)).join(', ')}: ${eur(none.reduce((t, x) => t + x.now, 0))} spent with no sales recorded. The plan cuts it as far as your change limit allows; check the tracking, then consider stopping it.` : ''}
         </p>
       </section>`,
     draw: () => budgetChart($('#c5'), curve, total),
@@ -154,6 +165,7 @@ export function budget({ campaigns }) {
         P.cap = +$('#pCap').value;
         P.b = +$('#pB').value;
         render();
+        saveWork();
         $(id).focus();
       };
       ['#pTotal', '#pCap', '#pB'].forEach((id) => ($(id).onchange = () => upd(id)));

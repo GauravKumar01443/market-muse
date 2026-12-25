@@ -1,3 +1,4 @@
+import { AI } from '../flags.js';
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { area, byMonth, fill, findingCards, icon, learn, mini, trend } from '../components.js';
@@ -174,7 +175,7 @@ export function home({ projects, campaigns }) {
           </div>
           <p class="learn">${icon('overview')}<span id="hOut" aria-live="polite"></span></p>
           <div class="sliders">
-            ${T.map(([id, n, lo, hi, st, v, u, c]) => `<label style="--c:var(--${c})"><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
+            ${T.map(([id, n, lo, hi, st, v, u, c]) => `<label for="h-${id}" style="--c:var(--${c})"><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
           </div>
         </div>
       </div>
@@ -187,8 +188,8 @@ export function home({ projects, campaigns }) {
         <div>
           <h2>${icon('method')}Figures you can check</h2>
           <p>
-            Every number comes from a formula you can read. AI only answers the questions you write,
-            and it receives totals, not project names.
+            Every number comes from a formula you can read.
+            ${AI ? 'AI only answers the questions you write, and it receives totals, not project names.' : 'Nothing is estimated by AI, and your records stay in your browser.'}
           </p>
           <a class="btn ghost" href="#method">See every formula</a>
         </div>

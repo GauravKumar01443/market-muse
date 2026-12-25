@@ -90,7 +90,7 @@ export function overview({ projects, campaigns, prev }) {
     )}</dl><p class="note">${o ? `Compared with the ${state.period} months before.` : state.period === 'all' ? 'Choose 3 or 6 months above to compare with the period before.' : 'There are no projects in the period before to compare with.'}</p>`;
   return {
     html: /* HTML */ `<h1>
-        ${e.profit >= 0 ? `You kept ${eur(e.profit)} of ${eur(e.revenue)} billed` : `You lost ${eur(-e.profit)} on ${eur(e.revenue)} billed`}
+        ${e.profit >= 0 ? `You kept ${eur(e.profit)} of ${eur(e.revenue)} billed` : e.revenue ? `You lost ${eur(-e.profit)} on ${eur(e.revenue)} billed` : `${eur(e.cost)} of work is not billed yet`}
       </h1>
       <p class="lede">
         ${e.n} projects, after paying freelancers, tools, platforms and yourself at

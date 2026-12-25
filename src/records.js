@@ -2,7 +2,7 @@ import * as E from './engine.js';
 import * as Sample from './sample.js';
 import { $ } from './dom.js';
 import { LABELS, esc } from './format.js';
-import { apply, change, isOwn, save, state } from './state.js';
+import { clearAll, importRows, isOwn, putRow, removeRow, save, state } from './state.js';
 import { render } from './app.js';
 
 const say = (t, err) => {
@@ -53,12 +53,13 @@ async function importFiles(files) {
       lines.push(`${f.name}: skipped.`);
       continue;
     }
-    if (!change(r.kind, r.rows)) {
-      bad = true;
-      lines.push(NOSAVE);
-    }
     state.period = 'all';
-    lines.push(`${f.name}: ${r.rows.length} ${r.kind} imported.`);
+    if (importRows(r.kind, r.rows))
+      lines.push(`${f.name}: ${r.rows.length} ${r.kind} imported.`, ...r.notes);
+    else {
+      bad = true;
+      lines.push(`${f.name}: ${NOSAVE}`);
+    }
   }
   render();
   say(lines.join('\n'), bad);
@@ -102,16 +103,17 @@ export function wireData() {
   if ($('#reset'))
     $('#reset').onclick = () => {
       if (!confirm('Delete all your projects and campaigns? This cannot be undone.')) return;
-      apply({ settings: state.settings });
-      save();
+      clearAll(state.settings);
+      const ok = save(true);
       render(true);
+      if (!ok) say(NOSAVE, true);
     };
 }
 
 let editing = null;
 
 function edit(kind, i) {
-  const cols = kind === 'projects' ? E.PROJECT_COLS : E.CAMPAIGN_COLS;
+  const cols = kind === 'projects' ? [...E.PROJECT_COLS, 'paid'] : E.CAMPAIGN_COLS;
   const r = i < 0 ? null : state[kind][i];
   const one = kind.slice(0, -1);
   const label = (c) =>
@@ -132,7 +134,7 @@ function edit(kind, i) {
           .filter(Boolean),
       ),
     ].sort();
-  editing = { kind, i };
+  editing = { kind, id: r && r.id };
   $('#recTitle').textContent = (r ? 'Edit ' : 'Add ') + one;
   $('#recSave').textContent = r ? 'Save changes' : `Add ${one}`;
   $('#recDelete').hidden = !r;
@@ -140,14 +142,16 @@ function edit(kind, i) {
   $('#recFields').innerHTML = cols
     .map((c) => {
       const v = r
-        ? r[c]
-        : c === 'units'
-          ? 1
-          : c === 'month'
-            ? new Date().toISOString().slice(0, 7)
-            : E.TEXT.has(c)
-              ? ''
-              : 0;
+        ? (r[c] ?? '')
+        : c === 'paid'
+          ? ''
+          : c === 'units'
+            ? 1
+            : c === 'month'
+              ? new Date().toISOString().slice(0, 7)
+              : E.TEXT.has(c)
+                ? ''
+                : 0;
       const attr =
         c === 'month'
           ? 'type="month" pattern="\\d{4}-\\d{2}" placeholder="YYYY-MM"'
@@ -156,7 +160,7 @@ function edit(kind, i) {
               (['client', 'type', 'channel'].includes(c) ? ` list="l-${c}"` : '')
             : 'type="number" min="0" step="any"';
       return (
-        `<label>${label(c)}<input name="${c}" ${attr} value="${esc(v)}" required></label>` +
+        `<label>${label(c)}<input name="${c}" ${attr} value="${esc(v)}"${c === 'paid' ? '' : ' required'}></label>` +
         (['client', 'type', 'channel'].includes(c)
           ? `<datalist id="l-${c}">${(isOwn() || c !== 'client' ? sugg(c) : []).map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`
           : '')
@@ -168,40 +172,36 @@ function edit(kind, i) {
 
 $('#recForm').onsubmit = (ev) => {
   ev.preventDefault();
-  const { kind, i } = editing;
+  const { kind, id } = editing;
   const raw = Object.fromEntries(new FormData(ev.target));
   const num = {};
-  for (const [k, v] of Object.entries(raw)) num[k] = E.TEXT.has(k) ? v : v === '' ? NaN : Number(v);
+  for (const [k, v] of Object.entries(raw))
+    if (k !== 'paid' || v !== '') num[k] = E.TEXT.has(k) ? v : v === '' ? NaN : Number(v);
+  const old = state[kind].find((r) => id && r.id === id) || {};
+  for (const c of ['source_currency', 'source_rate']) if (old[c] != null) num[c] = old[c];
   const { row, errors } = E.readRow(kind, num);
+  errors.push(...E.check(kind, row));
   if (kind === 'campaigns' && row.clicks > row.impressions)
     errors.push('Clicks cannot be higher than impressions.');
   if (errors.length) {
     $('#recErr').textContent = errors.join('\n');
     return;
   }
-  const rows =
-    i < 0
-      ? isOwn()
-        ? [...state[kind], row]
-        : [row]
-      : state[kind].map((r, n) => (n === i ? row : r));
-  const ok = change(kind, rows);
+  const ok = putRow(kind, row, id);
   $('#record').close();
   render();
-  say(ok ? (i < 0 ? 'Added ' : 'Saved ') + row[kind.slice(0, -1)] + '.' : NOSAVE, !ok);
+  say(ok ? (id ? 'Saved ' : 'Added ') + row[kind.slice(0, -1)] + '.' : NOSAVE, !ok);
 };
 
 $('#recCancel').onclick = () => $('#record').close();
 
 $('#recDelete').onclick = () => {
-  const { kind, i } = editing;
-  const name = state[kind][i][kind.slice(0, -1)];
+  const { kind, id } = editing;
+  const old = state[kind].find((r) => r.id === id);
+  const name = old ? old[kind.slice(0, -1)] : 'the record';
   if (!confirm(`Delete “${name}”? This cannot be undone.`)) return;
-  change(
-    kind,
-    state[kind].filter((_, n) => n !== i),
-  );
+  const ok = removeRow(kind, id);
   $('#record').close();
   render();
-  say(`Deleted ${name}.`);
+  say(ok ? `Deleted ${name}.` : NOSAVE, !ok);
 };

@@ -2,8 +2,9 @@
 import * as A from '@netlify/identity';
 import { render, status as showStatus } from './app.js';
 import { $ } from './dom.js';
-import { clean } from './engine.js';
-import { account, apply, isOwn, snapshot, state, store } from './state.js';
+import { ACCOUNTS } from './flags.js';
+import { content, readAgency } from './model.js';
+import { account, apply, clearAll, isOwn, snapshot, state, store } from './state.js';
 let user = null;
 let status = '';
 let timer;
@@ -48,8 +49,13 @@ async function push() {
   set('Saving…');
   try {
     state.sync.dirty = false;
-    const r = await api('PUT', { data: snapshot(), etag: state.sync.etag });
+    const r = await api('PUT', {
+      data: snapshot(),
+      etag: state.sync.etag,
+      agency_id: state.sync.agency,
+    });
     state.sync.etag = r.etag;
+    state.sync.agency = r.agency_id ?? state.sync.agency;
     store();
     set('Showing your data, saved to your account.');
   } catch (e) {
@@ -78,15 +84,20 @@ async function pull() {
   if (!r.data) {
     if (state.sync.user && !mine && isOwn())
       return ask(r, 'This browser holds records from another account, and yours is empty.');
-    state.sync = Object.assign(state.sync, { user: user.id, etag: null });
+    state.sync = Object.assign(state.sync, {
+      user: user.id,
+      etag: null,
+      agency: r.agency_id ?? null,
+    });
     store();
     return isOwn() ? push() : set('');
   }
   if (mine && state.sync.dirty && state.sync.etag === r.etag) return push();
+  const theirs = readAgency(r.data).data;
   if (
     unsaved &&
     ['projects', 'campaigns'].some(
-      (k) => JSON.stringify(state[k]) !== JSON.stringify(clean(k, r.data[k])),
+      (k) => JSON.stringify(content(k, state[k])) !== JSON.stringify(content(k, theirs[k])),
     )
   )
     return ask(
@@ -97,8 +108,13 @@ async function pull() {
 }
 function take(r) {
   apply(r.data);
-  Object.assign(state.sync, { user: user.id, etag: r.etag, dirty: false });
-  store();
+  Object.assign(state.sync, {
+    user: user.id,
+    etag: r.etag,
+    dirty: false,
+    agency: r.agency_id ?? null,
+  });
+  store(true);
   set('Showing your data, saved to your account.');
   render();
 }
@@ -118,7 +134,7 @@ $('#conHere').onclick = () => {
   const r = remote;
   remote = null;
   $('#conflict').close();
-  Object.assign(state.sync, { user: user.id, etag: r.etag });
+  Object.assign(state.sync, { user: user.id, etag: r.etag, agency: r.agency_id ?? null });
   push();
 };
 $('#conClose').onclick = () => $('#conflict').close();
@@ -132,9 +148,9 @@ function forget() {
   user = null;
   remote = null;
   clearTimeout(timer);
-  apply(null);
-  Object.assign(state.sync, { user: null, etag: null, dirty: false });
-  store();
+  clearAll();
+  Object.assign(state.sync, { user: null, etag: null, dirty: false, agency: null });
+  store(true);
   $('#accBtn').textContent = 'Sign in';
   set('');
   render();
@@ -223,10 +239,10 @@ async function erase() {
     return;
   try {
     await api('DELETE');
-    apply(null);
+    clearAll();
     Object.assign(state.sync, { etag: null, dirty: false });
     remote = null;
-    store();
+    store(true);
     set('');
     render();
     msg('Your saved data was deleted. You can still sign in.');
@@ -316,7 +332,7 @@ addEventListener('beforeunload', (e) => {
 });
 
 (async () => {
-  if (!/^https?:$/.test(location.protocol)) return;
+  if (!ACCOUNTS || !/^https?:$/.test(location.protocol)) return;
   try {
     settings = await A.getSettings();
   } catch {

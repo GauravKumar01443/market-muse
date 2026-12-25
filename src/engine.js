@@ -24,6 +24,21 @@ const CAMPAIGN_COLS = [
   'clicks',
 ];
 const TEXT = new Set(['project', 'client', 'month', 'type', 'campaign', 'channel']);
+/* Fields a record may leave out, so files and saved data from before they existed still work.
+   paid: how much of the billing has arrived. source_*: what an amount was converted from. */
+const OPTIONAL = {
+  projects: ['paid', 'source_currency', 'source_rate'],
+  campaigns: ['source_currency', 'source_rate'],
+};
+const MONEY = {
+  projects: ['revenue', 'freelancers', 'tools', 'platform_fee', 'paid'],
+  campaigns: ['spend', 'creative_cost', 'revenue'],
+};
+const COSTS = {
+  projects: ['freelancers', 'tools', 'platform_fee', 'hours'],
+  campaigns: ['spend', 'creative_cost'],
+};
+const CURRENCIES = ['EUR', 'USD', 'GBP'];
 
 /* ---------- CSV ---------- */
 function splitCsv(text) {
@@ -61,16 +76,87 @@ function splitCsv(text) {
 }
 
 /* Accepts 1200, 1,200.50, 1.200,50 and "€ 1 200". A lone separator followed by
-     exactly three digits is read as a thousands separator. */
+     exactly three digits is read as a thousands separator. Other currencies are refused here:
+     they need an exchange rate, which parse() handles. */
 function toNumber(raw) {
-  let s = String(raw).replace(/[€$£\s\u00A0]/g, '');
+  let s = String(raw).replace(/[€\s\u00A0]/g, '');
   if (s === '') return 0;
   const c = s.lastIndexOf(',');
   const d = s.lastIndexOf('.');
   if (c > -1 && d > -1) s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-  else if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
+  else if (/^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
   else s = s.replace(',', '.');
   return /^-?\d*\.?\d+$/.test(s) ? Number(s) : NaN;
+}
+
+const toMoney = (v) => (typeof v === 'number' ? v : toNumber(String(v)));
+/* A rate is always a plain decimal: 0.925 must never become 925. */
+const toRate = (v) => {
+  const s = String(v).trim().replace(',', '.');
+  return /^\d*\.?\d+$/.test(s) ? Number(s) : NaN;
+};
+
+/* Rules for what a person enters now. Saved data is not held to them, so nothing old is dropped. */
+const check = (kind, row) =>
+  kind === 'projects' && row.paid > row.revenue
+    ? ['paid is higher than revenue. Enter what this project was billed and how much has arrived.']
+    : [];
+
+/* The currency of an amount, from its symbol or code. null means none was given. */
+function currencyOf(v) {
+  const s = String(v).trim();
+  const found = [
+    [/€|\bEUR\b/i, 'EUR'],
+    [/(^|[\s-]|US)\$|\bUSD\b|\d\s*\$/i, 'USD'],
+    [/£|\bGBP\b/i, 'GBP'],
+  ].filter(([re]) => re.test(s));
+  return found.length ? found[0][1] : null;
+}
+const bare = (v) => String(v).replace(/US\$|[€$£]|\b(EUR|USD|GBP)\b/gi, '');
+
+/* Turns one CSV row into euros. Nothing is converted without a rate in the same row. */
+function toEuros(kind, raw) {
+  const cols = MONEY[kind].filter((c) => raw[c] != null);
+  const said = String(raw.currency ?? '')
+    .trim()
+    .toUpperCase();
+  if (said && !CURRENCIES.includes(said))
+    return { errors: [`currency is "${raw.currency}", expected EUR, USD or GBP.`] };
+  const seen = [...new Set([said || null, ...cols.map((c) => currencyOf(raw[c]))])].filter(Boolean);
+  if (seen.length > 1)
+    return { errors: [`the amounts mix ${list(seen)}. Use one currency in each row.`] };
+  const from = seen[0] || 'EUR';
+  const given = String(raw.exchange_rate ?? '').trim();
+  const rate = given ? toRate(given) : null;
+  if (given && !(rate > 0))
+    return {
+      errors: [
+        `exchange_rate is "${given}", expected a number above 0, such as euros for 1 ${from === 'EUR' ? 'USD' : from}.`,
+      ],
+    };
+  if (from === 'EUR') {
+    if (rate != null && rate !== 1)
+      return { errors: ['exchange_rate is given, but the amounts are in EUR. Add the currency.'] };
+    return {
+      raw: { ...raw, ...Object.fromEntries(cols.map((c) => [c, bare(raw[c])])) },
+      errors: [],
+    };
+  }
+  if (rate == null)
+    return {
+      errors: [
+        `amounts are in ${from}. Add an exchange_rate column with the euros for 1 ${from}, so they can be converted.`,
+      ],
+    };
+  const out = { ...raw, source_currency: from, source_rate: rate };
+  const errors = [];
+  for (const c of cols) {
+    if (String(raw[c]).trim() === '') continue;
+    const n = toNumber(bare(raw[c]));
+    if (!Number.isFinite(n)) errors.push(`${c} is "${raw[c]}", expected a number of 0 or more.`);
+    out[c] = Math.round(n * rate * 100) / 100;
+  }
+  return { raw: out, errors, from, rate };
 }
 
 /* One rule set for CSV rows, the edit form and data loaded from storage. */
@@ -88,6 +174,16 @@ function readRow(kind, raw) {
         errors.push(`${c} is "${v}", expected a number of 0 or more.`);
     }
   }
+  for (const c of OPTIONAL[kind]) {
+    if (raw[c] == null || String(raw[c]).trim() === '') continue;
+    if (c === 'source_currency') {
+      if (CURRENCIES.includes(raw[c])) row[c] = raw[c];
+      continue;
+    }
+    const n = c === 'source_rate' ? toRate(raw[c]) : toMoney(raw[c]);
+    if (Number.isFinite(n) && n >= 0) row[c] = n;
+    else if (c === 'paid') errors.push(`${c} is "${raw[c]}", expected a number of 0 or more.`);
+  }
   if (row.month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(row.month))
     errors.push(`month is "${row.month}", expected YYYY-MM.`);
   return { row, errors };
@@ -101,9 +197,12 @@ const clean = (kind, rows) =>
 
 /* Text that a spreadsheet would run as a formula gets a leading apostrophe. */
 function toCsv(kind, rows) {
-  const cols = kind === 'campaigns' ? CAMPAIGN_COLS : PROJECT_COLS;
+  const cols = [
+    ...(kind === 'campaigns' ? CAMPAIGN_COLS : PROJECT_COLS),
+    ...OPTIONAL[kind].filter((c) => rows.some((r) => r[c] != null)),
+  ];
   const cell = (v) => {
-    let t = String(v);
+    let t = String(v ?? '');
     if (typeof v === 'string' && /^[=+\-@]/.test(t)) t = "'" + t;
     return /[",;\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   };
@@ -127,12 +226,39 @@ function parse(text) {
     };
   const errors = [];
   const out = [];
+  const blank = [];
+  const converted = new Map();
+  const wanted = [...cols, ...OPTIONAL[kind], 'currency', 'exchange_rate'].filter((c) =>
+    head.includes(c),
+  );
   rows.slice(1).forEach((r, i) => {
-    const res = readRow(kind, Object.fromEntries(cols.map((c) => [c, r[head.indexOf(c)] ?? ''])));
-    res.errors.forEach((e) => errors.push(`Row ${i + 2}: ${e}`));
+    const raw = Object.fromEntries(wanted.map((c) => [c, r[head.indexOf(c)] ?? '']));
+    const eur = toEuros(kind, raw);
+    /* 1,250 hours could be 1250 or 1.25, so ask instead of guessing */
+    if (/^\s*\d{1,3},\d{3}\s*$/.test(raw.hours ?? ''))
+      eur.errors.push(`hours is "${raw.hours}". Write it without a comma, such as 1250 or 1.25.`);
+    if (/^\s*\d{1,3}\.\d{3}\s*$/.test(raw.hours ?? '') && eur.raw)
+      eur.raw.hours = Number(raw.hours);
+    const res = eur.raw && !eur.errors.length ? readRow(kind, eur.raw) : { row: {}, errors: [] };
+    [...eur.errors, ...res.errors, ...check(kind, res.row)].forEach((e) =>
+      errors.push(`Row ${i + 2}: ${e}`),
+    );
+    if (eur.from) {
+      const k = `${eur.from} at ${eur.rate}`;
+      converted.set(k, (converted.get(k) || 0) + 1);
+    }
+    if (COSTS[kind].some((c) => String(raw[c]).trim() === '')) blank.push(i + 2);
     out.push(res.row);
   });
-  return errors.length ? { kind, errors } : { kind, rows: out, errors: [] };
+  if (errors.length) return { kind, errors };
+  const notes = [...converted].map(
+    ([k, n]) => `${n} row${n > 1 ? 's' : ''} converted to euros from ${k} euros each.`,
+  );
+  if (blank.length)
+    notes.push(
+      `Empty costs were counted as €0 in ${blank.length} row${blank.length > 1 ? 's' : ''} (${blank.slice(0, 5).join(', ')}${blank.length > 5 ? ', …' : ''}). Fill them in if there was a cost, or profit will look too high.`,
+    );
+  return { kind, rows: out, errors: [], notes };
 }
 
 /* ---------- Economics ---------- */
@@ -177,6 +303,34 @@ function economics(rows, rate) {
   };
 }
 
+/* What clients still owe. Only projects with a recorded payment count, so an empty field is
+   reported as unknown and never as unpaid. Money owed is already in revenue: it is not a loss. */
+function receivables(rows) {
+  const billed = rows.filter((r) => r.revenue > 0);
+  const known = billed.filter((r) => r.paid != null);
+  const owed = known.filter((r) => r.revenue - r.paid > 0.005);
+  const left = (a) => sum(a, (r) => r.revenue - r.paid);
+  const unpaid = owed.filter((r) => !r.paid);
+  const part = owed.filter((r) => r.paid);
+  return {
+    known: known.length,
+    unknown: billed.length - known.length,
+    received: sum(known, (r) => r.paid),
+    outstanding: left(owed),
+    unpaid: { n: unpaid.length, amount: left(unpaid) },
+    part: { n: part.length, amount: left(part) },
+  };
+}
+
+/* Work with costs but no billing yet: neither owed by a client nor a final loss. */
+function unbilled(rows, rate) {
+  const e = economics(
+    rows.filter((r) => !r.revenue),
+    rate,
+  );
+  return { n: e.n, cost: e.cost };
+}
+
 /* Platform fees grow with price, so they sit in the denominator. */
 function priceFor(costBeforeFees, feeRate, target) {
   const keep = 1 - feeRate - target;
@@ -192,10 +346,19 @@ function quote(rows, o) {
   if (!rs.length) return null;
   const e = economics(rs, o.rate);
   const avgRevisions = sum(rs, (r) => r.revisions) / rs.length;
+  if (!(o.units > 0)) return { problem: 'units' };
+  if (!e.units) return { problem: 'history' };
   const base = e.costPerUnit * o.units;
-  const extra = (o.revisions - avgRevisions) * o.hoursPerRevision * o.rate;
-  const cost = Math.max(0, base + extra);
+  if (!(base > 0)) return { problem: 'costs' };
+  const change = (o.revisions - avgRevisions) * o.hoursPerRevision * o.rate;
+  /* Fewer revisions can only save time that was recorded. When the setting would remove all of
+     it, the saving is not believable, so the price keeps the full time and says so. */
+  const time = (e.time / e.units) * o.units;
+  const kept = change < 0 && time + change <= 0;
+  const extra = kept ? 0 : change;
+  const cost = base + extra;
   return {
+    kept,
     n: rs.length,
     avgRevisions,
     base,
@@ -205,6 +368,9 @@ function quote(rows, o) {
     pastPrice: e.pricePerUnit * o.units,
   };
 }
+
+/* What is left of a price after the platform fee and the cost. Below 0 the job loses money. */
+const leftFrom = (price, fee, cost) => price - price * fee - cost;
 
 /* What a set of projects would have earned on different terms, with the same work. */
 function whatIf(rows, { price, maxRounds, hoursPerRound, direct, rate }) {
@@ -256,10 +422,17 @@ function campaignsBy(rows, key, gross) {
      Each channel's sales follow k * spend^b, fitted through its actual spend and sales.
      b < 1 means each extra euro returns less than the last. b is an assumption, not measured.
      The best split equalises the marginal return across channels, within the allowed change,
-     and stops spending where an extra euro would earn back less than a euro. */
+     and stops spending where an extra euro would earn back less than a euro.
+     Channels that spent money without a sale stay in: they cost money and are first to be cut.
+     Creative costs and sales on channels without ad spend do not move with the budget. */
+const fixedPart = (rows, spending, gross) => {
+  const all = campaign(rows, gross);
+  return (all.revenue - sum(spending, (c) => c.revenue)) * gross - all.creative;
+};
 function plan(rows, { gross, total, b, cap }) {
-  const ch = campaignsBy(rows, 'channel', gross).filter((c) => c.spend > 0 && c.revenue > 0);
-  if (!ch.length) return null;
+  const ch = campaignsBy(rows, 'channel', gross).filter((c) => c.spend > 0);
+  if (!ch.some((c) => c.revenue > 0)) return null;
+  const fixed = fixedPart(rows, ch, gross);
   const now = sum(ch, (c) => c.spend);
   const lim = ch.map((c) => [c.spend * (1 - cap), c.spend * (1 + cap)]);
   const min = sum(lim, (l) => l[0]);
@@ -288,8 +461,7 @@ function plan(rows, { gross, total, b, cap }) {
   }
   const sales = (c, s, e) => c.revenue * (s / c.spend) ** e;
   const profit = (spends, e) =>
-    ch.reduce((t, c, i) => t + sales(c, spends[i], e) * gross - spends[i], 0) -
-    sum(ch, (c) => c.creative);
+    ch.reduce((t, c, i) => t + sales(c, spends[i], e) * gross - spends[i], 0) + fixed;
   const cur = ch.map((c) => c.spend);
   return {
     now,
@@ -317,6 +489,7 @@ function monthly(rows, rate) {
 /* The gap between two margins as they are shown, so it matches the rounded figures. */
 const points = (a, b) => {
   const n = Math.round(a * 100) - Math.round(b * 100);
+  if (!n) return `${Math.max(0.1, Math.abs(a - b) * 100).toFixed(1)} points`;
   return `${n} point${n === 1 ? '' : 's'}`;
 };
 
@@ -338,7 +511,12 @@ function findings(projects, campaigns, s) {
   if (projects.length) {
     const all = economics(projects, s.rate);
     const clients = group(projects, 'client', s.rate);
-    clients
+    /* unbilled work is reported on its own, so it cannot make a paying client look like a loss */
+    group(
+      projects.filter((p) => p.revenue > 0),
+      'client',
+      s.rate,
+    )
       .filter((c) => c.revenue && c.margin < s.target)
       .sort((a, b) => a.margin - b.margin)
       .slice(0, 2)
@@ -370,6 +548,51 @@ function findings(projects, campaigns, s) {
           },
         });
       });
+    const open = unbilled(projects, s.rate);
+    if (open.cost > 0)
+      out.push({
+        level: 'warn',
+        view: 'production',
+        title: `${eur(open.cost)} of work is not billed yet`,
+        text: `${open.n} project${open.n > 1 ? 's have' : ' has'} costs but no billing. The cost already lowers your profit, and becomes a loss only if the work is never billed.`,
+        figure: {
+          label: 'Work not billed',
+          value: eur(open.cost),
+          color: 'time',
+          bars: [
+            ['Cost of this work', eur(open.cost), open.cost],
+            ['All costs', eur(all.cost), all.cost],
+          ],
+        },
+      });
+    const due = receivables(projects);
+    if (due.outstanding > 0) {
+      const say = [
+        due.unpaid.n &&
+          `${due.unpaid.n} project${due.unpaid.n > 1 ? 's are' : ' is'} unpaid (${eur(due.unpaid.amount)})`,
+        due.part.n &&
+          `${due.part.n} ${due.part.n > 1 ? 'are' : 'is'} part-paid (${eur(due.part.amount)} left)`,
+      ].filter(Boolean);
+      out.push({
+        level: 'warn',
+        view: 'production',
+        title: `Clients still owe you ${eur(due.outstanding)}`,
+        text:
+          `${say.join(' and ')}. This is money owed to you, not a loss: it is already counted in billing and profit.` +
+          (due.unknown
+            ? ` ${due.unknown} billed project${due.unknown > 1 ? 's have' : ' has'} no payment recorded.`
+            : ''),
+        figure: {
+          label: 'Still owed',
+          value: eur(due.outstanding),
+          color: 'free',
+          bars: [
+            ['Still owed', eur(due.outstanding), due.outstanding],
+            ['Received', eur(due.received), due.received],
+          ],
+        },
+      });
+    }
     const few = projects.filter((p) => p.revisions <= 2);
     const many = projects.filter((p) => p.revisions >= 4);
     if (few.length >= 3 && many.length >= 3) {
@@ -410,7 +633,7 @@ function findings(projects, campaigns, s) {
           ],
         },
       });
-    if (all.fees / all.revenue > 0.05)
+    if (all.revenue && all.fees / all.revenue > 0.05)
       out.push({
         level: 'info',
         view: 'production',
@@ -589,10 +812,10 @@ const insight = {
 
 /* Expected profit at different totals: the suggested split against the past split simply scaled. */
 function budgetCurve(rows, o) {
-  const ch = campaignsBy(rows, 'channel', o.gross).filter((c) => c.spend > 0 && c.revenue > 0);
+  const ch = campaignsBy(rows, 'channel', o.gross).filter((c) => c.spend > 0);
+  if (!ch.some((c) => c.revenue > 0)) return null;
   const now = sum(ch, (c) => c.spend);
-  if (!ch.length) return null;
-  const creative = sum(ch, (c) => c.creative);
+  const fixed = fixedPart(rows, ch, o.gross);
   const pts = [];
   for (let i = 0; i <= 24; i++) {
     const total = now * (1 - o.cap + (i / 24) * 2 * o.cap);
@@ -600,7 +823,7 @@ function budgetCurve(rows, o) {
     pts.push({
       total,
       best: plan(rows, { ...o, total }).after,
-      past: sum(ch, (c) => c.revenue) * k ** o.b * o.gross - total - creative,
+      past: sum(ch, (c) => c.revenue) * k ** o.b * o.gross - total + fixed,
     });
   }
   const peak = pts.reduce((a, b) => (b.best > a.best + 0.5 ? b : a));
@@ -671,6 +894,7 @@ function answer(kind, projects, campaigns, s) {
     const ch = r.channels.slice().sort((a, b) => a.next - a.now - (b.next - b.now));
     const from = ch[0];
     const to = ch[ch.length - 1];
+    const none = r.channels.filter((c) => !c.sales).map((c) => c.name);
     const more = to.next - to.now > 1;
     return {
       budget: name,
@@ -679,7 +903,10 @@ function answer(kind, projects, campaigns, s) {
         (more
           ? ` and raise ${to.name} from ${eur(to.now)} to ${eur(to.next)}.`
           : ' and keep the rest unspent.') +
-        ` Estimated gain: ${eur(r.after - r.before)} in profit for the brand. This assumes returns fall moderately as spend grows, so test a small shift first.`,
+        ` Estimated gain: ${eur(r.after - r.before)} in profit for the brand. This assumes returns fall moderately as spend grows, so test a small shift first.` +
+        (none.length
+          ? ` ${list(none)} had no recorded sales, so check the tracking there first.`
+          : ''),
     };
   }
   const e = economics(projects, s.rate);
@@ -724,6 +951,8 @@ function summary(projects, campaigns, s) {
     marginPct: r(x.margin == null ? null : x.margin * 100, 1),
     earnedPerHour: r(x.earnedPerHour, 1),
   });
+  const due = receivables(projects);
+  const open = unbilled(projects, s.rate);
   const c = (x) => ({
     campaigns: x.n,
     spend: r(x.spend),
@@ -742,6 +971,18 @@ function summary(projects, campaigns, s) {
       productGrossMarginPct: s.gross * 100,
     },
     studio: e(economics(projects, s.rate)),
+    ...(due.known
+      ? {
+          payments: {
+            received: r(due.received),
+            stillOwed: r(due.outstanding),
+            unpaidProjects: due.unpaid.n,
+            partPaidProjects: due.part.n,
+            projectsWithoutPaymentRecord: due.unknown,
+          },
+        }
+      : {}),
+    ...(open.cost > 0 ? { workNotBilledYet: { projects: open.n, cost: r(open.cost) } } : {}),
     clients: group(projects, 'client', s.rate).map((x) => ({ name: x.name, ...e(x) })),
     types: group(projects, 'type', s.rate).map((x) => ({
       name: x.name,
@@ -761,6 +1002,12 @@ function summary(projects, campaigns, s) {
 }
 
 export {
+  receivables,
+  unbilled,
+  leftFrom,
+  points,
+  check,
+  OPTIONAL,
   PROJECT_COLS,
   CAMPAIGN_COLS,
   TEXT,

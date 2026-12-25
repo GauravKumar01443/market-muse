@@ -43,6 +43,7 @@ export const LABELS = {
   freelancers: 'Freelancers, €',
   tools: 'Tools, €',
   platform_fee: 'Platform fee, €',
+  paid: 'Received so far, € (optional)',
   hours: 'Your hours',
   revisions: 'Revision rounds',
   spend: 'Ad spend, €',

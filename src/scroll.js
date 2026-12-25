@@ -7,6 +7,7 @@ const page = new Lenis({
   autoRaf: true,
   smoothKeyboard: true,
   allowNestedScroll: true,
+  naiveDimensions: true, // measure on every scroll, as each view has its own height
   prevent: (el) => el.nodeName === 'DIALOG',
 });
 

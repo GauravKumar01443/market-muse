@@ -5,6 +5,7 @@ import * as E from './engine.js';
 import { eur, mon, pct, x1 } from './format.js';
 
 const MONTH_WORDS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+const plain = (n) => n.toLocaleString('en-GB', { maximumFractionDigits: 1 });
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const words = (t) =>
   t
@@ -41,12 +42,15 @@ const METRICS = [
     /\b(profits?|profitable|kept|keep|los[ste]\w*|loss\w*|earn\w*|money)\b/,
     eur,
   ],
-  ['hours', 'Hours', 'projects', /\b(hours?|time)\b/, (n) => n.toLocaleString('en-GB') + ' h'],
+  ['clicks', 'Clicks', 'campaigns', /\bclick(s|ed)?\b/, plain],
+  ['views', 'Impressions', 'campaigns', /\b(impressions?|views?)\b/, plain],
+  ['units', 'Units delivered', 'projects', /\bunits?\b/, plain],
+  ['hours', 'Hours', 'projects', /\b(hours?|time)\b/, (n) => plain(n) + ' h'],
   ['revenue', 'Billed', 'projects', /\b(revenue|bill\w*|income|turnover)\b/, eur],
 ];
 const DIMS = [
   ['client', /\b(clients?|brands?|customers?)\b/],
-  ['type', /\b(types?|deliverables?|kinds?|services?)\b/],
+  ['type', /\b(types?|deliverables?|kinds?|services?|formats?)\b/],
   ['channel', /\bchannels?\b/],
   ['month', /\b(months?|monthly)\b/],
   ['project', /\b(projects?|jobs?)\b/],
@@ -60,9 +64,10 @@ const GIVES_WAY = {
   hours: ['perHour'],
 };
 const LOW =
-  /\b(lowest|least|worst|weakest|smallest|fewest|cheapest|slowest|los[et]|loses|losing|loss|losses|unprofitable)\b/;
+  /\b(lowest|least|worst|weakest|smallest|fewest|cheapest|slowest|bottom|los[et]|loses|losing|loss|losses|unprofitable)\b/;
 const RANK =
-  /\b(best|most|highest|top|biggest|largest|greatest|which|who|rank|compare|by|each|every|strongest)\b/;
+  /\b(best|most|highest|top|bottom|biggest|largest|greatest|which|who|rank|compare|by|each|every|strongest)\b/;
+const AVERAGE = /\b(average|mean|typical)\b/;
 const COUNT = /\b(how many|number of)\b/;
 const REFUSE = [
   [
@@ -96,6 +101,9 @@ const SMALL = new Set(
   which who whose why with worst you your am so far overall altogether average mean fewest cheapest
   good well bad badly better worse perform performing performance performed work worked working high low
   should could would can see win won winning pay pays paying
+  take takes took need needs needed valuable worth worthwhile generate generated produce produced drop
+  continue important summary overview business comes creative average typical share percent percentage
+  deliver delivered deliver too focus rate rates break even
   come came bring brought brings put into out up down more less really actually hi hello hey`
     .split(/\s+/)
     .map(stem),
@@ -165,7 +173,14 @@ function findMonths(question, months) {
 function measure(key, on, rows, s) {
   if (on === 'campaigns') {
     const c = E.campaign(rows, s.gross);
-    return { spend: c.spend, sales: c.revenue, return: c.fullRoas, profit: c.profit }[key];
+    return {
+      spend: c.spend,
+      sales: c.revenue,
+      return: c.fullRoas,
+      profit: c.profit,
+      clicks: c.clicks,
+      views: c.impressions,
+    }[key];
   }
   const e = E.economics(rows, s.rate);
   const due = key === 'owed' ? E.receivables(rows) : null;
@@ -175,6 +190,7 @@ function measure(key, on, rows, s) {
     perHour: e.earnedPerHour,
     revenue: e.revenue,
     hours: e.hours,
+    units: e.units,
     freelancers: e.freelancers,
     fees: e.fees,
     tools: e.tools,
@@ -188,10 +204,25 @@ function measure(key, on, rows, s) {
 const none = (text) => ({ text, found: false });
 
 export function reply(question, projects, campaigns, s) {
-  const q = question
+  let q = question
     .toLowerCase()
     .normalize('NFC')
     .replace(/['’]s\b/g, '');
+  if (/\b(which|what) platforms?\b/.test(q) && /\bfees?\b/.test(q))
+    return none(`The platform’s name is not recorded, only its fee. ${TRY}`);
+  /* "Which platform works best?" is about ad channels; a platform fee is not. */
+  if (!/\bfees?\b/.test(q)) q = q.replace(/\bplatform(s?)\b/g, 'channel$1');
+  /* Everyday phrases for a figure or a grouping. */
+  q = q
+    .replace(/\bhow long\b/, 'average hours')
+    .replace(/\bcosting (me |us )?money\b/, 'losing money')
+    .replace(/\bpays? (me |us )?(the )?(most|least)\b/, 'billed $3')
+    .replace(/^who\b(?!.*\b(client|customer|brand)s?\b)/, 'which client')
+    .replace(/^where (am i|are we|do i|do we)\b/, 'which clients are');
+  const limit = q.match(/\b(?:top|best|worst|bottom) (\d+|two|three|four|five|ten)\b/)?.[1];
+  if (limit) q = q.replace(new RegExp(`\\b${limit}\\b`), '');
+  const most =
+    { two: 2, three: 3, four: 4, five: 5, ten: 10 }[limit] || Math.max(1, Number(limit) || 6);
   const all = [...projects, ...campaigns];
   if (!all.length) return none('There are no records in this period.');
 
@@ -206,17 +237,24 @@ export function reply(question, projects, campaigns, s) {
   };
   /* A project is often named like its type, so only its full name counts. */
   const line = ` ${stems(q).join(' ')} `;
+  const saysCampaign = /\bcampaigns?\b/.test(q);
   for (const [k, rows] of [
     ['project', projects],
     ['campaign', campaigns],
   ]) {
-    if (k === 'campaign' && picks.project.hits.length) continue;
     picks[k].hits = uniq(rows, k).filter((n) => {
       const ws = stems(n);
       return ws.length > 1 && line.includes(` ${ws.join(' ')} `);
     });
     picks[k].hits.forEach((n) => stems(n).forEach((w) => picks[k].used.add(w)));
   }
+  /* One name can be a project, a campaign and nearly a type. The word beside it decides; without
+     one, a type wins over a project and a project over a campaign. */
+  if (saysCampaign && picks.campaign.hits.length) picks.project.hits = [];
+  else if (picks.project.hits.length) picks.campaign.hits = [];
+  const types = new Set(picks.type.hits.map((n) => stems(n).join(' ')));
+  if (!/\bprojects?\b/.test(q))
+    picks.project.hits = picks.project.hits.filter((n) => !types.has(stems(n).join(' ')));
   if (picks.project.hits.length || picks.campaign.hits.length) picks.type.hits = [];
 
   const named = new Set(Object.values(picks).flatMap((p) => [...p.used]));
@@ -254,6 +292,10 @@ export function reply(question, projects, campaigns, s) {
       `“${unknown.slice(0, 3).join('”, “')}” ${unknown.length > 1 ? 'are' : 'is'} not a name or figure in your records for this period. ${TRY}`,
     );
 
+  if (/\bbreak even\b/.test(rest) && !figures.length)
+    return {
+      text: `A campaign breaks even at a return of ${x1(1 / s.gross)}, because ${pct(s.gross)} of each sale is left after product costs. Change that share under Assumptions.`,
+    };
   if (!filtered.length) {
     if (/\b(raise|increase|charge)\b/.test(rest)) return E.answer('price', projects, campaigns, s);
     if (/\b(move|shift)\b|\bbudgets?\b/.test(rest))
@@ -269,13 +311,21 @@ export function reply(question, projects, campaigns, s) {
 
   if (figures.length > 1) return none(ONE);
 
-  const dim = several || (filtered.includes(asksDim) ? null : asksDim);
+  /* “average per project” is one figure, not a list of projects */
+  const perRecord = AVERAGE.test(rest) && ['project', 'campaign'].includes(asksDim);
+  const dim = several || (filtered.includes(asksDim) || perRecord ? null : asksDim);
   const ads =
     metric?.[2] === 'campaigns' ||
     picks.channel.hits.length ||
     picks.campaign.hits.length ||
     ['channel', 'campaign'].includes(dim);
-  if (!metric && !filtered.length && !COUNT.test(rest) && !(dim && RANK.test(rest)))
+  if (
+    !metric &&
+    !filtered.length &&
+    !COUNT.test(rest) &&
+    !(dim && RANK.test(rest)) &&
+    !/\b(summary|overview|business|studio)\b/.test(rest)
+  )
     return none(`Name a figure, such as profit, margin or ad spend. ${TRY}`);
   if (!metric) metric = METRICS.find((m) => m[0] === (ads ? 'return' : 'profit'));
   const on = ads ? 'campaigns' : 'projects';
@@ -298,10 +348,22 @@ export function reply(question, projects, campaigns, s) {
   if (!rows.length) return none(`There are no ${one}s for ${scope || 'that'} in this period.`);
 
   const [key, title, , , show] = metric;
-  const name = ads && key === 'profit' ? 'Campaign profit' : title;
+  const adds = !['margin', 'perHour', 'price', 'revisions', 'return'].includes(key);
+  const average = adds && AVERAGE.test(rest);
+  const share = /\b(share|percent|percentage)\b/.test(rest) && key !== 'margin';
+  if (share && (!adds || average || key === 'owed' || !filtered.length || dim))
+    return none(
+      'Ask for a share with one name, such as “What percentage of billing comes from” and a client.',
+    );
+  const base = ads && key === 'profit' ? 'Campaign profit' : title;
+  const name = average ? `Average ${base.toLowerCase()} per ${one}` : base;
+  const value = (rs) => {
+    const x = measure(key, on, rs, s);
+    return average && x != null ? x / rs.length : x;
+  };
   const client = picks.client.hits.length === 1 ? { client: picks.client.hits[0] } : {};
 
-  if (COUNT.test(rest) && !/\bhours?\b/.test(rest)) {
+  if (COUNT.test(rest) && !['hours', 'clicks', 'views', 'units'].includes(key)) {
     const what = asksDim && !['project', 'campaign'].includes(asksDim) ? asksDim : one;
     if (asksDim === 'campaign' && !ads)
       return { text: `${plural(campaigns.length, 'campaign')} in this period.` };
@@ -323,7 +385,7 @@ export function reply(question, projects, campaigns, s) {
   if (dim) {
     const list = uniq(rows, dim).map((n) => {
       const rs = rows.filter((r) => r[dim] === n);
-      return { n, v: measure(key, on, rs, s), size: rs.length };
+      return { n, v: value(rs) };
     });
     const low =
       LOW.test(rest) && !(key === 'profit' && /\bmost\b/.test(rest) && !/\blos/.test(rest));
@@ -335,7 +397,7 @@ export function reply(question, projects, campaigns, s) {
           : `${name} cannot be calculated for these records.`,
       );
     const missing = picks[dim].hits.filter((n) => !rows.some((r) => r[dim] === n));
-    const top = several ? good : good.slice(0, 6);
+    const top = several ? good : good.slice(0, most);
     if (key === 'profit' && /\b(los|unprofitable)/.test(rest) && !several) {
       const lost = good.filter((x) => x.v < 0);
       return {
@@ -359,7 +421,16 @@ export function reply(question, projects, campaigns, s) {
     };
   }
 
-  const v = measure(key, on, rows, s);
+  const v = value(rows);
+  if (share) {
+    const total = measure(key, on, ads ? campaigns : projects, s);
+    if (!(total > 0) || v < 0) return none(`That share cannot be calculated. ${TRY}`);
+    const what = key === 'revenue' ? 'all billing' : 'all ' + base.toLowerCase();
+    return {
+      ...client,
+      text: `${scope}: ${pct(v / total)} of ${what}, ${show(v)} of ${show(total)}.`,
+    };
+  }
   const head = scope || (ads ? 'All campaigns' : 'All projects');
   if (key === 'owed') {
     const d = E.receivables(rows);

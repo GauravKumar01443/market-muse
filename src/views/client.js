@@ -31,9 +31,9 @@ export function clientPage(projects, campaigns, name) {
         <div class="terms"><div class="frame"><div class="head"><p><span>Margin on new terms</span><strong id="wOut"></strong></p></div><p class="trend" id="wGap"></p><button type="button" id="wFit">Find the price that hits ${pct(settings.target)}</button></div><div id="wStrip"></div></div>
         <p class="learn">${icon('overview')}<span id="wText" aria-live="polite"></span></p>
         <div class="sliders">
-        <label><span>Price change<output id="oP"></output></span><input type="range" id="wP" min="-20" max="100" value="${Math.round(w.price * 100)}"></label>
-        <label style="--c:var(--free)"><span>Revision rounds allowed<output id="oR"></output></span><input type="range" id="wR" min="0" max="${most}" value="${w.rounds}"${most ? '' : ' disabled'}></label>
-        <label style="--c:var(--time)"><span>Hours per revision round<output id="oH"></output></span><input type="range" id="wH" min="0" max="8" step="0.5" value="${w.hours}"></label>
+        <label for="wP"><span>Price change<output id="oP"></output></span><input type="range" id="wP" min="-20" max="100" value="${Math.round(w.price * 100)}"></label>
+        <label for="wR" style="--c:var(--free)"><span>Revision rounds allowed<output id="oR"></output></span><input type="range" id="wR" min="0" max="${most}" value="${w.rounds}"${most ? '' : ' disabled'}></label>
+        <label for="wH" style="--c:var(--time)"><span>Hours per revision round<output id="oH"></output></span><input type="range" id="wH" min="0" max="8" step="0.5" value="${w.hours}"></label>
         ${e.fees > 0 ? `<label class="check"><input type="checkbox" id="wD"${w.direct ? ' checked' : ''}> Work directly, without the platform fee<small>Check the platform’s rules first. Many do not allow moving a client off the platform.</small></label>` : ''}</div>
         </div></div>
       <section>${heading('production', 'Projects')}${table(

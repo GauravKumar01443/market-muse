@@ -55,6 +55,31 @@ test('hours, revisions and budgets reach the right calculation', () => {
     E.answer('budget', S.projects, S.campaigns, s).budget,
   );
 });
+test('averages, shares and a chosen number of results', () => {
+  const e = E.economics(S.projects, s.rate);
+  assert.ok(text('average revenue per project').includes(eur(e.revenue / e.n)));
+  const volt = E.economics(of(S.projects, 'client', 'Volt Hydration'), s.rate);
+  const t = text('What percentage of revenue comes from Volt Hydration?');
+  assert.ok(t.includes(`${pct(volt.revenue / e.revenue)} of all billing`), t);
+  assert.match(text('Top 3 clients by profit'), /3 more not shown/);
+  assert.match(text('What is our break even?'), /return of 1\.7x/);
+});
+test('everyday wording reaches the same figures', () => {
+  assert.equal(text('Which client takes the most hours?'), text('hours by client'));
+  assert.equal(text('Which creative format works best?'), text('profit by type'));
+  assert.equal(text('Which platform performs best?'), text('return by channel'));
+  const clicks = E.campaign(of(S.campaigns, 'channel', 'TikTok'), s.gross).clicks;
+  assert.ok(text('How many clicks did TikTok get?').includes(clicks.toLocaleString('en-GB')));
+  assert.equal(text('Who pays us the most?'), text('billed by client'));
+  assert.equal(text('Where am I losing money?'), text('Which clients are losing money?'));
+  assert.equal(ask('Which platform takes the most fees?').found, false);
+});
+test('a name shared by a type, a project and a campaign goes to the right one', () => {
+  const type = E.economics(of(S.projects, 'type', 'Social cutdown'), s.rate);
+  assert.ok(text('How profitable are social cutdowns?').includes(eur(type.profit)));
+  const c = E.campaign(of(S.campaigns, 'campaign', 'Festival campaign'), s.gross);
+  assert.ok(text('profit of the Festival campaign').includes('campaign profit ' + eur(c.profit)));
+});
 test('a question it cannot place is refused, never answered with a total', () => {
   for (const q of [
     'profit from Nike',

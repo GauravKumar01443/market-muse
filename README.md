@@ -4,6 +4,8 @@
 
 Profit and campaign analytics for small creative studios.
 
+**[Open the live app](https://gauravkumar01443.github.io/market-muse/)** with sample data. No sign-up; anything you add stays in your browser.
+
 A studio can see what it bills. It is much harder to see what it keeps once freelancers, marketplace fees, extra revision rounds and the owner's own hours are paid. Market Muse works that out per client, per type of work and per campaign, then helps decide what to change.
 
 ![Landing page](docs/landing.png)
@@ -17,7 +19,9 @@ The demo studio, its clients and its results are invented. Add your own records 
 - **Did a campaign pay back?** Return after creative cost, not only ad spend, against the brand's break-even point.
 - **Where should the ad budget go?** A suggested split per brand and the profit expected at different budgets.
 
-There is also a monthly overview, a private studio report, a client report without studio costs, CSV import and export, optional accounts, and written questions answered from the records.
+There is also a monthly overview, a private studio report, a client report without studio costs, CSV import and export, and written questions answered from the records.
+
+![Ask page](docs/ask.png)
 
 ## Decisions worth explaining
 
@@ -29,12 +33,16 @@ There is also a monthly overview, a private studio report, a client report witho
 
 **The planner shows its assumption.** Expected sales follow `past sales x (new spend / past spend)^b`. The value of `b` is chosen by the user, not measured, so the result is shown as a range. A controlled test would be needed to measure it.
 
-**The language model does no arithmetic for the dashboard.** Every figure and chart comes from tested functions in `src/engine.js`. Written questions are answered by `src/reply.js`, which finds the figure and names in a question and calculates the answer; it says so when it cannot. Claude can answer them instead when it is switched on, and then receives totals, never project or campaign names.
+**Answers are calculated, not generated.** Every figure and chart comes from tested functions in `src/engine.js`. `src/reply.js` finds the figure and the names in a written question and calculates the answer. If it does not recognise a word, it says so instead of guessing. The live app uses no language model.
 
-**Two devices cannot silently overwrite each other.** A save only succeeds on top of the version that device last read.
+**Unpaid is not lost.** An unpaid invoice is shown as money owed, unbilled work as unbilled, and only a real shortfall as a loss. A missing payment record is reported as unknown.
+
+**Two tabs cannot silently overwrite each other.** Each tab knows the version it started from, so changes are joined. See the [data model](docs/data-model.md).
 
 ## Limits
 
+- Records live in one browser. Moving to another device means a CSV export and import.
+- Written questions work in English and cover the figures in the records. Anything else is refused rather than guessed.
 - Correlation only. The revisions chart shows a pattern, not a cause.
 - Campaign sales are whatever the ad platform reported, which can count one sale twice.
 - One product margin applies to all brands. Real brands differ.
@@ -52,8 +60,6 @@ npm test
 npm run lint
 ```
 
-Accounts and Claude need Netlify and stay off locally. Everything else works.
-
 ## Structure
 
 | Path                           | What it holds                                             |
@@ -61,6 +67,7 @@ Accounts and Claude need Netlify and stay off locally. Everything else works.
 | `src/engine.js`                | Calculations, budget planner, CSV parsing. No DOM         |
 | `src/views/`                   | One file per page                                         |
 | `src/charts.js`                | SVG charts                                                |
+| `src/reply.js`                 | Answers to written questions                              |
 | `src/state.js`, `src/cloud.js` | Local data, accounts and saving                           |
 | `src/model.js`                 | Records, ids and links ([data model](docs/data-model.md)) |
 | `netlify/`                     | Functions for saved data and questions                    |
@@ -70,8 +77,10 @@ Plain JavaScript with no framework: the app is a set of pages over one small sta
 
 ## Deploy
 
-Import the repository in Netlify; `netlify.toml` has the settings. Turn on Identity for accounts. Answers by Claude are off by default because they use Netlify credits. To turn them on, set `ASK_AI=on` before building; they then use Netlify AI Gateway.
+Every push to `main` that passes the checks publishes the static version to GitHub Pages (`.github/workflows/pages.yml`). `npm run build:pages` makes the same files in `dist`.
 
-`npm run build:pages` makes a version for any static host, such as GitHub Pages, in `dist`. It has no accounts and no server.
+### Optional server version
 
-Questions are counted on the server. The defaults are 10 a day for the site and 5 for each visitor, chosen to stay inside Netlify's free monthly credits, plus 6 a minute; set `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` to change the daily numbers. If the count cannot be saved, the question is not sent.
+The repository also holds Netlify functions for saved accounts and for answers by Claude. Neither is part of the live app. The storage rules are covered by tests, but accounts have not been used in production.
+
+To run it, import the repository in Netlify and turn on Identity for accounts. For Claude, set `ASK_AI=on` before building; each answer uses Netlify credits. Questions are limited to 6 a minute, 10 a day for the site and 5 a day for each visitor. `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` change the daily numbers.

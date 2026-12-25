@@ -175,7 +175,7 @@ export function home({ projects, campaigns }) {
           </div>
           <p class="learn">${icon('overview')}<span id="hOut" aria-live="polite"></span></p>
           <div class="sliders">
-            ${T.map(([id, n, lo, hi, st, v, u, c]) => `<label style="--c:var(--${c})"><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
+            ${T.map(([id, n, lo, hi, st, v, u, c]) => `<label for="h-${id}" style="--c:var(--${c})"><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
           </div>
         </div>
       </div>

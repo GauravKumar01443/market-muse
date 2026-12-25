@@ -1,18 +1,34 @@
 import Lenis from 'lenis';
-import { steppedWheel } from './wheel.js';
+import { wheelKind } from './wheel.js';
 
-/* A mouse wheel moves the page in steps; this eases between them. Trackpads, touch, scroll bars
-   and anything that scrolls inside the page stay native, and so does everything under
-   "reduce motion". */
-const isStep = steppedWheel();
-const page = new Lenis({
-  lerp: 0.2, // follow the wheel closely; lower values trail behind it
-  virtualScroll: ({ event }) => event.type !== 'wheel' || isStep(event),
-  autoRaf: true,
-  smoothKeyboard: true,
-  allowNestedScroll: true,
-  naiveDimensions: true, // measure on every scroll, as each view has its own height
-  prevent: (el) => el.nodeName === 'DIALOG',
-});
+/* A mouse wheel moves the page in steps, so Lenis eases between them. Trackpads and touch are
+   smooth already: for them nothing runs, and the browser scrolls without waiting for the page.
+   "Reduce motion" is respected by Lenis. */
+const isWheel = wheelKind();
+let page = null;
 
-export const toTop = () => page.scrollTo(0, { immediate: true, force: true });
+addEventListener(
+  'wheel',
+  (ev) => {
+    if (ev.ctrlKey) return; // zoom
+    const wheel = isWheel(ev);
+    if (wheel && !page)
+      page = new Lenis({
+        autoRaf: true,
+        lerp: 0.18,
+        allowNestedScroll: true,
+        naiveDimensions: true, // measure on every scroll, as each view has its own height
+        prevent: (el) => el.nodeName === 'DIALOG',
+      });
+    else if (!wheel && page) {
+      page.destroy();
+      page = null;
+    }
+  },
+  { passive: true, capture: true },
+);
+
+export const toTop = () => {
+  if (page) page.scrollTo(0, { immediate: true, force: true });
+  else scrollTo({ top: 0, behavior: 'instant' });
+};

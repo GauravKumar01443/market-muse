@@ -1,5 +1,6 @@
 import * as E from './engine.js';
-import { esc, eur, mon, pct } from './format.js';
+import { esc, eur, mon, pct, x1 } from './format.js';
+import { state } from './state.js';
 
 const PARTS = [
   ['kept', 'Kept as profit', 'profit'],
@@ -59,8 +60,31 @@ export const clientLink = (n) =>
 export const legend = () =>
   `<ul class="legend">${PARTS.map(([c, n]) => `<li><i class="k-${c}"></i>${n}</li>`).join('')}</ul>`;
 
-export const table = (head, body) =>
-  `<div class="scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr>${head.map((h) => `<th scope="col"${h[0] === '<' ? ' class="l"' : ''}>${h === 'Edit' ? h : `<button type="button" class="sort">${h.replace('<', '')}</button>`}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
+/* Long tables open at eight rows, with a button for the rest. */
+export const table = (head, body, short) => {
+  const long = short && body.length > 10;
+  return `<div class="scroll${long ? ' short' : ''}" tabindex="0" role="region" aria-label="Table"><table><thead><tr>${head.map((h) => `<th scope="col"${h[0] === '<' ? ' class="l"' : ''}>${h === 'Edit' ? h : `<button type="button" class="sort">${h.replace('<', '')}</button>`}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>${long ? `<button type="button" class="rest noprint">Show all ${body.length}</button>` : ''}`;
+};
+
+const level = (text, share, mark, color) =>
+  `<span class="level"><b>${text}</b><i style="--c:var(--${color});--s:${Math.max(0, Math.min(1, share))};--m:${mark}"></i></span>`;
+
+/* A margin beside a small bar; the tick on the bar is the target. */
+export const margin = (m) =>
+  m == null
+    ? 'n/a'
+    : level(pct(m), m, state.settings.target, m < state.settings.target ? 'free' : 'kept');
+
+/* The same for a campaign return; the tick is break-even. */
+export const payback = (x) =>
+  x.fullRoas == null
+    ? 'n/a'
+    : level(
+        x1(x.fullRoas),
+        x.fullRoas / x.breakEven / 2.5,
+        0.4,
+        x.fullRoas < x.breakEven ? 'free' : 'fees',
+      );
 
 export const empty = (what) =>
   `<h1>No ${what} in this period</h1><p class="lede">Choose a longer period, or <a href="#data">add ${what}</a>.</p>`;

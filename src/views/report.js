@@ -2,7 +2,7 @@ import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
 import { isOwn, state } from '../state.js';
-import { findingList, flow, learn, table } from '../components.js';
+import { findingList, flow, learn, table, margin, payback } from '../components.js';
 import { render } from '../app.js';
 
 export function report({ projects, campaigns }) {
@@ -40,7 +40,7 @@ export function report({ projects, campaigns }) {
             ['Client', 'Projects', 'Billed', 'Profit', 'Margin', 'Earned per hour'],
             cs.map(
               (x) =>
-                `<tr><td>${esc(x.name)}</td><td>${x.n}</td><td>${eur(x.revenue)}</td><td>${money(x.profit)}</td><td>${pct(x.margin)}</td><td>${x.earnedPerHour == null ? 'n/a' : eur(x.earnedPerHour)}</td></tr>`,
+                `<tr><td>${esc(x.name)}</td><td>${x.n}</td><td>${eur(x.revenue)}</td><td>${money(x.profit)}</td><td>${margin(x.margin)}</td><td>${x.earnedPerHour == null ? 'n/a' : eur(x.earnedPerHour)}</td></tr>`,
             ),
           )}
         </section>
@@ -87,7 +87,7 @@ export function report({ projects, campaigns }) {
             .map((r) => ({ r, y: E.campaign([r], settings.gross) }))
             .map(
               ({ r, y }) =>
-                `<tr><td>${esc(r.campaign)}</td><td class="l">${esc(r.channel)}</td><td>${mon(r.month)}</td><td>${eur(y.spend)}</td><td>${eur(y.creative)}</td><td>${eur(y.revenue)}</td><td>${x1(y.fullRoas)}</td><td>${y.ctr == null ? 'n/a' : (y.ctr * 100).toFixed(1) + '%'}</td></tr>`,
+                `<tr><td>${esc(r.campaign)}</td><td class="l">${esc(r.channel)}</td><td>${mon(r.month)}</td><td>${eur(y.spend)}</td><td>${eur(y.creative)}</td><td>${eur(y.revenue)}</td><td>${payback(y)}</td><td>${y.ctr == null ? 'n/a' : (y.ctr * 100).toFixed(1) + '%'}</td></tr>`,
             ),
         )}
         <section>

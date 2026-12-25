@@ -1,7 +1,17 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { clientChart } from '../charts.js';
-import { clientLink, empty, frame, heading, learn, legend, strip, table } from '../components.js';
+import {
+  clientLink,
+  empty,
+  frame,
+  heading,
+  learn,
+  legend,
+  strip,
+  table,
+  margin,
+} from '../components.js';
 import { clientPage } from './client.js';
 import { esc, eur, money, pct } from '../format.js';
 import { state } from '../state.js';
@@ -45,7 +55,7 @@ export function clients({ projects, campaigns }, name) {
           cs.map((c) => {
             const need = E.priceFor(c.cost - c.fees, c.feeRate, settings.target);
             const up = need && c.revenue ? need / c.revenue - 1 : null;
-            return `<tr><td>${clientLink(c.name)}</td><td class="strip-cell">${strip(c)}</td><td>${eur(c.revenue)}</td><td>${money(c.profit)}</td><td>${pct(c.margin)}</td><td>${c.earnedPerHour == null ? 'n/a' : eur(c.earnedPerHour)}</td><td>${up == null ? 'n/a' : up <= 0 ? 'On target' : '+' + Math.ceil(up * 100 - 1e-9) + '%'}</td></tr>`;
+            return `<tr><td>${clientLink(c.name)}</td><td class="strip-cell">${strip(c)}</td><td>${eur(c.revenue)}</td><td>${money(c.profit)}</td><td>${margin(c.margin)}</td><td>${c.earnedPerHour == null ? 'n/a' : eur(c.earnedPerHour)}</td><td>${up == null ? 'n/a' : up <= 0 ? 'On target' : '+' + Math.ceil(up * 100 - 1e-9) + '%'}</td></tr>`;
           }),
         )}
         <p class="note">

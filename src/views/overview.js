@@ -12,6 +12,7 @@ import {
   learn,
   part,
   table,
+  margin,
 } from '../components.js';
 import { esc, eur, mon, money, pct } from '../format.js';
 import { monthChart } from '../charts.js';
@@ -113,7 +114,7 @@ export function overview({ projects, campaigns, prev }) {
                 ['Month', 'Billed', 'Profit', 'Margin'],
                 ms.map(
                   (m) =>
-                    `<tr><td>${mon(m.name)}</td><td>${eur(m.revenue)}</td><td>${money(m.profit)}</td><td>${pct(m.margin)}</td></tr>`,
+                    `<tr><td>${mon(m.name)}</td><td>${eur(m.revenue)}</td><td>${money(m.profit)}</td><td>${margin(m.margin)}</td></tr>`,
                 ),
               )}
             </details>

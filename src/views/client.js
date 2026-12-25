@@ -1,7 +1,7 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
-import { fill, flow, heading, icon, table } from '../components.js';
+import { fill, flow, heading, icon, table, margin, payback } from '../components.js';
 import { state } from '../state.js';
 
 export function clientPage(projects, campaigns, name) {
@@ -40,7 +40,7 @@ export function clientPage(projects, campaigns, name) {
           .sort((a, b) => b.r.month.localeCompare(a.r.month))
           .map(
             ({ r, e }) =>
-              `<tr><td>${esc(r.project)}</td><td class="l">${esc(r.type)}</td><td>${mon(r.month)}</td><td>${eur(r.revenue)}</td><td>${r.hours}</td><td>${r.revisions}</td><td>${money(e.profit)}</td><td>${pct(e.margin)}</td></tr>`,
+              `<tr><td>${esc(r.project)}</td><td class="l">${esc(r.type)}</td><td>${mon(r.month)}</td><td>${eur(r.revenue)}</td><td>${r.hours}</td><td>${r.revisions}</td><td>${money(e.profit)}</td><td>${margin(e.margin)}</td></tr>`,
           ),
       )}</section>`
           : '<p class="lede">No projects in this period.</p>'
@@ -61,7 +61,7 @@ export function clientPage(projects, campaigns, name) {
                 .map((r) => ({ r, y: E.campaign([r], settings.gross) }))
                 .map(
                   ({ r, y }) =>
-                    `<tr><td>${esc(r.campaign)}</td><td class="l">${esc(r.channel)}</td><td>${mon(r.month)}</td><td>${eur(y.spend)}</td><td>${eur(y.revenue)}</td><td>${x1(y.fullRoas)}</td><td>${money(y.profit)}</td></tr>`,
+                    `<tr><td>${esc(r.campaign)}</td><td class="l">${esc(r.channel)}</td><td>${mon(r.month)}</td><td>${eur(y.spend)}</td><td>${eur(y.revenue)}</td><td>${payback(y)}</td><td>${money(y.profit)}</td></tr>`,
                 ),
             )}
       <p class="controls gap"><button type="button" id="toBudget">Plan this budget</button><button type="button" id="toReport">Create client report</button></p></section>`

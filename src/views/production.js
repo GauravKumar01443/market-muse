@@ -1,6 +1,6 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
-import { empty, frame, heading, learn, legend, strip, table } from '../components.js';
+import { empty, frame, heading, learn, legend, strip, table, margin } from '../components.js';
 import { esc, eur, mon, money, pct } from '../format.js';
 import { revisionChart } from '../charts.js';
 import { state } from '../state.js';
@@ -38,7 +38,7 @@ export function production({ projects }) {
           ],
           ts.map(
             (t) =>
-              `<tr><td>${esc(t.name)}</td><td class="strip-cell">${strip(t)}</td><td>${t.n}</td><td>${t.units}</td><td>${t.costPerUnit == null ? 'n/a' : eur(t.costPerUnit)}</td><td>${t.pricePerUnit == null ? 'n/a' : eur(t.pricePerUnit)}</td><td>${t.earnedPerHour == null ? 'n/a' : eur(t.earnedPerHour)}</td><td>${pct(t.margin)}</td></tr>`,
+              `<tr><td>${esc(t.name)}</td><td class="strip-cell">${strip(t)}</td><td>${t.n}</td><td>${t.units}</td><td>${t.costPerUnit == null ? 'n/a' : eur(t.costPerUnit)}</td><td>${t.pricePerUnit == null ? 'n/a' : eur(t.pricePerUnit)}</td><td>${t.earnedPerHour == null ? 'n/a' : eur(t.earnedPerHour)}</td><td>${margin(t.margin)}</td></tr>`,
           ),
         )}
         <p class="note" style="margin-top:12px">
@@ -69,7 +69,7 @@ export function production({ projects }) {
         </div>
       </div>
       <div class="card">
-        ${trendline && trendline.n >= 8 ? frame('Margin with each extra round', `${trendline.slope < 0 ? '−' : '+'}${Math.abs(Math.round(trendline.slope * 100))} points`, '', '<div class="chart" id="c2"></div>') : frame('Projects compared', billed.length, '', '<div class="chart" id="c2"></div>')}
+        ${trendline && trendline.n >= 8 ? frame('Margin with each extra round', `${trendline.slope < 0 ? '−' : '+'}${Math.abs(Math.round(trendline.slope * 100))} points`, `<ul class="legend"><li><i class="k-kept"></i>Meets ${pct(settings.target)}</li><li><i class="k-free"></i>Below ${pct(settings.target)}</li></ul>`, '<div class="chart" id="c2"></div>') : frame('Projects compared', billed.length, `<ul class="legend"><li><i class="k-kept"></i>Meets ${pct(settings.target)}</li><li><i class="k-free"></i>Below ${pct(settings.target)}</li></ul>`, '<div class="chart" id="c2"></div>')}
         ${heading('overview', 'Revisions and margin')}
         <p>
           Each dot is a project, and the line shows the overall direction. A pattern here is a
@@ -86,8 +86,9 @@ export function production({ projects }) {
             .sort((a, b) => a.e.profit - b.e.profit)
             .map(
               ({ r, e }) =>
-                `<tr><td>${esc(r.project)}</td><td class="l">${esc(r.client)}</td><td>${mon(r.month)}</td><td>${eur(r.revenue)}</td><td>${r.hours}</td><td>${r.revisions}</td><td>${money(e.profit)}</td><td>${pct(e.margin)}</td></tr>`,
+                `<tr><td>${esc(r.project)}</td><td class="l">${esc(r.client)}</td><td>${mon(r.month)}</td><td>${eur(r.revenue)}</td><td>${r.hours}</td><td>${r.revisions}</td><td>${money(e.profit)}</td><td>${margin(e.margin)}</td></tr>`,
             ),
+          true,
         )}
       </section>`,
     draw: () => revisionChart($('#c2'), projects),

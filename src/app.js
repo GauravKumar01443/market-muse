@@ -73,6 +73,14 @@ export function status() {
 
 addEventListener('hashchange', () => render(true));
 
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button.rest');
+  if (!b) return;
+  const open = b.previousElementSibling.classList.toggle('short');
+  const n = b.previousElementSibling.querySelectorAll('tbody tr').length;
+  b.textContent = open ? `Show all ${n}` : 'Show fewer';
+});
+
 /* Any table sorts by its column headings. */
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button.sort');

@@ -1,7 +1,7 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { channelChart } from '../charts.js';
-import { empty, frame, heading, learn, table } from '../components.js';
+import { empty, frame, heading, learn, table, payback } from '../components.js';
 import { esc, eur, money, pct, x1 } from '../format.js';
 import { render } from '../app.js';
 import { state } from '../state.js';
@@ -14,7 +14,7 @@ export function campaigns({ campaigns }) {
   const what = by === 'client' ? 'Brand' : 'Channel';
   const ch = E.campaignsBy(campaigns, by, g).sort((a, b) => (b.fullRoas || 0) - (a.fullRoas || 0));
   const row = (x, name, extra = '') =>
-    `<tr><td>${esc(name)}</td>${extra}<td>${eur(x.spend)}</td><td>${eur(x.creative)}</td><td>${eur(x.revenue)}</td><td>${x1(x.roas)}</td><td>${x1(x.fullRoas)}</td><td>${money(x.profit)}</td><td>${pct(x.roi)}</td><td>${x.ctr == null ? 'n/a' : (x.ctr * 100).toFixed(1) + '%'}</td></tr>`;
+    `<tr><td>${esc(name)}</td>${extra}<td>${eur(x.spend)}</td><td>${eur(x.creative)}</td><td>${eur(x.revenue)}</td><td>${x1(x.roas)}</td><td>${payback(x)}</td><td>${money(x.profit)}</td><td>${pct(x.roi)}</td><td>${x.ctr == null ? 'n/a' : (x.ctr * 100).toFixed(1) + '%'}</td></tr>`;
   const heads = [
     'Ad spend',
     'Creative',
@@ -77,6 +77,7 @@ export function campaigns({ campaigns }) {
                 `<td class="l">${esc(r.client)}</td><td class="l">${esc(r.channel)}</td>`,
               ),
             ),
+          true,
         )}
         <p class="note">
           Sales are the figures reported for each campaign. Ad platforms can credit the same sale
@@ -94,6 +95,9 @@ export function campaigns({ campaigns }) {
           }),
       );
       const only = (name) => {
+        const rest = $('#campList .rest');
+        if (rest) rest.remove();
+        $('#campList .scroll').classList.remove('short');
         document.querySelectorAll('#campList tbody tr').forEach((r) => {
           r.hidden = name != null && r.cells[by === 'client' ? 1 : 2].textContent !== name;
         });

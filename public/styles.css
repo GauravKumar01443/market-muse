@@ -144,19 +144,24 @@ section + .note {
   cursor: default;
 }
 .k-kept {
-  background: var(--kept);
+  --c: var(--kept);
+  background: var(--c);
 }
 .k-free {
-  background: var(--free);
+  --c: var(--free);
+  background: var(--c);
 }
 .k-fees {
-  background: var(--fees);
+  --c: var(--fees);
+  background: var(--c);
 }
 .k-tools {
-  background: var(--tools);
+  --c: var(--tools);
+  background: var(--c);
 }
 .k-time {
-  background: var(--time);
+  --c: var(--time);
+  background: var(--c);
 }
 .legend {
   display: flex;
@@ -1094,9 +1099,6 @@ td .split-bars i {
 td .split-bars i:not(.next) {
   background: var(--past);
 }
-td .split-bars .next {
-  background: var(--tools);
-}
 .pickable {
   cursor: pointer;
 }
@@ -1828,6 +1830,194 @@ button.feature h3 {
 .v-method .trio .card > .named {
   margin-top: 8px;
 }
+/* ---------- Charts and tables ---------- */
+.band {
+  fill: var(--band);
+}
+#cross {
+  fill: #ececec;
+  fill-opacity: 0.7;
+}
+.chart {
+  margin-top: 18px;
+}
+svg text {
+  font-size: 12.5px;
+}
+svg text.v {
+  font-weight: 550;
+  font-size: 13.5px;
+}
+.pickable:hover > rect:nth-of-type(2) {
+  fill: #ececec;
+}
+.strip {
+  height: 24px;
+  gap: 3px;
+}
+.strip .clip {
+  border-top: 2.5px solid var(--c);
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--c) 50%, transparent),
+    color-mix(in srgb, var(--c) 6%, transparent)
+  );
+}
+.bars .track {
+  background: var(--band);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.bars i,
+td .split-bars i {
+  --c: var(--kept);
+  height: 18px;
+  border-right: 3px solid var(--c);
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--c) 8%, transparent),
+    color-mix(in srgb, var(--c) 60%, transparent)
+  );
+}
+.bars i.loss {
+  --c: var(--bad);
+  background: none;
+}
+td .split-bars {
+  gap: 2px;
+}
+td .split-bars i {
+  height: 10px;
+  margin: 0;
+}
+td .split-bars i:not(.next) {
+  --c: var(--past);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--c) 8%, transparent),
+    color-mix(in srgb, var(--c) 45%, transparent)
+  );
+}
+td .split-bars .next {
+  --c: var(--tools);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--c) 10%, transparent),
+    color-mix(in srgb, var(--c) 75%, transparent)
+  );
+}
+main .scroll {
+  margin-inline: -14px;
+}
+.legend + .scroll,
+.named + .scroll,
+.split + .scroll {
+  margin-top: 14px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  background: var(--band);
+  border: 0;
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+td {
+  padding: 14px 12px;
+  border-bottom-color: var(--grid);
+}
+th:first-child,
+td:first-child {
+  padding-left: 14px;
+}
+th:last-child,
+td:last-child {
+  padding-right: 14px;
+}
+th:first-child {
+  border-radius: 12px 0 0 12px;
+}
+th:last-child {
+  border-radius: 0 12px 12px 0;
+}
+td.l {
+  color: var(--soft);
+}
+tbody tr:hover td {
+  background: #fafafa;
+}
+td:first-child {
+  border-radius: 12px 0 0 12px;
+}
+td:last-child {
+  border-radius: 0 12px 12px 0;
+}
+.neg {
+  background: var(--bad-bg);
+  border-radius: 99px;
+  padding: 3px 9px;
+  margin-right: -9px;
+  font-weight: 500;
+}
+.level b {
+  min-width: 38px;
+  font-weight: 400;
+}
+.level {
+  display: flex;
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
+}
+.level i {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--c) 0 0) 0 / calc(var(--s) * 100%) no-repeat #e6e6e6;
+}
+.level i::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--m) * 100%);
+  top: -3px;
+  width: 1.5px;
+  height: 12px;
+  background: var(--ink);
+}
+.short tbody tr:nth-child(n + 9) {
+  display: none;
+}
+.short tbody tr:nth-child(8) td {
+  border-bottom: 0;
+}
+.rest {
+  display: block;
+  margin: 14px auto 0;
+}
+.rest + .note {
+  margin-top: 18px !important;
+}
+#campList td {
+  padding-block: 13px;
+}
+#campList th:first-child,
+#campList td:first-child {
+  padding-left: 14px;
+}
+#campList th:last-child,
+#campList td:last-child {
+  padding-right: 14px;
+}
+.report .neg {
+  margin-right: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   #hStrip > div,
   .feature {
@@ -1939,6 +2129,13 @@ button.feature h3 {
   }
 }
 @media (max-width: 520px) {
+  main .scroll {
+    margin-inline: -8px;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 8px !important;
+  }
   .card {
     border-radius: 26px;
     padding: 16px 10px 20px;
@@ -2138,8 +2335,12 @@ button.feature h3 {
   .flow span {
     font-size: 9pt;
   }
-  .scroll {
+  main .scroll {
     overflow: visible;
+    margin-inline: 0;
+  }
+  .short tbody tr {
+    display: table-row !important;
   }
   table {
     font-size: 9.5pt;

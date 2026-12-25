@@ -889,10 +889,6 @@ footer {
   padding: 26px 14px 34px;
   color: var(--ink);
   text-decoration: none;
-  transition: transform 0.2s ease-out;
-}
-.feature:hover {
-  transform: translateY(-3px);
 }
 .feature h2 {
   display: flex;

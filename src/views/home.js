@@ -1,6 +1,6 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
-import { area, byMonth, icon, learn, mini, trend } from '../components.js';
+import { area, byMonth, fill, gauge, icon, learn, mini, trend } from '../components.js';
 import { esc, eur, mon, pct } from '../format.js';
 import { isOwn, state } from '../state.js';
 
@@ -12,10 +12,10 @@ export function home({ projects, campaigns }) {
   const e = E.economics(projects, settings.rate);
   const k = E.campaign(campaigns, settings.gross);
   const T = [
-    ['billed', 'Billed to the client', 0, 10000, 100, 3000, '€'],
-    ['free', 'Freelancers', 0, 6000, 50, 1000, '€'],
-    ['fee', 'Platform fee', 0, 30, 1, 20, '%'],
-    ['hours', 'Your hours', 0, 120, 1, 35, 'h'],
+    ['billed', 'Billed to the client', 0, 10000, 100, 3000, '€', 'btn'],
+    ['free', 'Freelancers', 0, 6000, 50, 1000, '€', 'free'],
+    ['fee', 'Platform fee', 0, 30, 1, 20, '%', 'fees'],
+    ['hours', 'Your hours', 0, 120, 1, 35, 'h', 'time'],
   ];
   const prof = (r) => E.economics([r], settings.rate).profit;
   const sp = byMonth(projects, prof);
@@ -131,6 +131,16 @@ export function home({ projects, campaigns }) {
           ),
     ],
   ];
+  const sum = `<dl class="sum">${[
+    ['Billed', e.revenue, 'btn'],
+    ['Freelancers', -e.freelancers, 'free'],
+    ['Platform fees', -e.fees, 'fees'],
+    ['Tools', -e.tools, 'tools'],
+    [`Your time, ${e.hours.toLocaleString('en-GB')} h at €${settings.rate}`, -e.time, 'time'],
+    [e.profit < 0 ? 'Lost' : 'Kept', e.profit, 'kept'],
+  ]
+    .map(([n, v, c]) => `<div><dt><i class="k-${c}"></i>${n}</dt><dd>${eur(v)}</dd></div>`)
+    .join('')}</dl>`;
   return {
     html: /* HTML */ `<h1>See what your studio really <em>keeps</em></h1>
       <p class="lede">
@@ -145,37 +155,51 @@ export function home({ projects, campaigns }) {
         ${cards.map(([v, t, d, fig]) => `<a class="feature" href="#${v}">${fig ? `<div class="viz">${fig}</div>` : ''}<h2>${icon(v)}${t}</h2><p>${d}</p>${learn(said[v])}</a>`).join('')}
       </div>
       ${isOwn() ? '' : '<p class="note mid">These figures come from the demo studio. Its clients and results are invented.</p>'}
-      <section class="job">
+      <div class="part job">
         <h2>That <span id="hJob">€3,000</span> job. How much did you keep?</h2>
-        <p class="note">Move the sliders to match a job of your own.</p>
-        <div id="hStrip" class="strip tall">
-          ${[
-            ['kept', 'You keep'],
-            ['free', 'Freelancers'],
-            ['fees', 'Platform'],
-            ['time', 'Your time'],
-          ]
-            .map(([k2, n]) => `<div class="clip k-${k2}"><b></b><em>${n}</em></div>`)
-            .join('')}
+        <p class="lede">Move the sliders to match a job of your own.</p>
+        <div class="panel">
+          <div id="hStrip">
+            ${[
+              ['kept', 'You keep'],
+              ['free', 'Freelancers'],
+              ['fees', 'Platform'],
+              ['time', 'Your time'],
+            ]
+              .map(
+                ([k2, n]) =>
+                  `<div style="--c:var(--${k2})"><span>${n}</span><strong></strong><small></small></div>`,
+              )
+              .join('')}
+          </div>
+          <p class="learn">${icon('overview')}<span id="hOut" aria-live="polite"></span></p>
+          <div class="sliders">
+            ${T.map(([id, n, lo, hi, st, v, u, c]) => `<label style="--c:var(--${c})"><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
+          </div>
         </div>
-        <p id="hOut" aria-live="polite"></p>
-        <div class="sliders">
-          ${T.map(([id, n, lo, hi, st, v, u]) => `<label><span>${n}<output id="o-${id}"></output></span><input type="range" id="h-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" data-u="${u}"></label>`).join('')}
+      </div>
+      ${
+        projects.length && f.length
+          ? `<div class="part"><h2>${isOwn() ? 'What your numbers show' : 'What it found in the demo studio'}</h2><p class="lede">${isOwn() ? 'The results most worth acting on.' : 'Three results worth acting on, from the sample data.'}</p><div class="cards trio">${f.map((i) => `<a class="feature" href="#${i.client ? 'clients/' + encodeURIComponent(i.client) : i.view}">${gauge(i.figure)}<h3>${esc(i.title)}</h3><p>${esc(i.text)}</p><span class="go">${i.client ? 'Test a fix' : 'See ' + i.view}</span></a>`).join('')}</div></div>`
+          : ''
+      }
+      <div class="panel check-it">
+        <div>
+          <h2>${icon('method')}Figures you can check</h2>
+          <p>
+            Every number comes from a formula you can read. AI only answers the questions you write,
+            and it receives totals, not project names.
+          </p>
+          <a class="btn ghost" href="#method">See every formula</a>
         </div>
-      </section>
-      ${projects.length && f.length ? `<section><h2>${isOwn() ? 'What your numbers show' : 'What it found in the demo studio'}</h2>${isOwn() ? '' : '<p class="note">Sample data. The clients and results are invented.</p>'}<ul class="finds">${f.map((i) => `<li><h3>${esc(i.title)}</h3><p>${esc(i.text)}</p><a href="#${i.client ? 'clients/' + encodeURIComponent(i.client) : i.view}">${i.client ? 'Test a fix' : 'See ' + i.view}</a></li>`).join('')}</ul></section>` : ''}
-      <section>
-        <h2>Figures you can check</h2>
-        <p>
-          Every number comes from a formula shown on the <a href="#method">How it works</a> page. AI
-          only answers the questions you write, and it receives totals, not project names.
-        </p>
-      </section>`,
+        ${projects.length ? sum : ''}
+      </div>`,
     wire() {
       const run = () => {
         const v = Object.fromEntries(
           T.map(([id, , , , , , u]) => {
             const n = +$('#h-' + id).value;
+            fill($('#h-' + id));
             $('#o-' + id).textContent = u === '€' ? eur(n) : u === '%' ? n + '%' : n + ' h';
             return [id, n];
           }),
@@ -197,9 +221,11 @@ export function home({ projects, campaigns }) {
         [r.profit, r.freelancers, r.fees, r.time].forEach((x, i) => {
           const el = $('#hStrip').children[i];
           const sh = Math.max(0, x) / whole;
-          el.style.flexGrow = sh;
+          el.style.setProperty('--s', sh);
           el.classList.toggle('none', sh < 0.004);
-          el.firstChild.textContent = eur(x);
+          el.dataset.tip = `${el.children[0].textContent}\n${eur(x)}`;
+          el.children[1].textContent = eur(x);
+          el.children[2].textContent = r.revenue ? pct(x / r.revenue) : '';
         });
         $('#hJob').textContent = eur(v.billed);
         const need = E.priceFor(r.cost - r.fees, v.fee / 100, settings.target);

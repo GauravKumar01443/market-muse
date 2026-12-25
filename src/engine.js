@@ -314,6 +314,23 @@ function monthly(rows, rate) {
 }
 
 /* ---------- Findings: plain rules, each with its own arithmetic ---------- */
+/* The gap between two margins as they are shown, so it matches the rounded figures. */
+const points = (a, b) => {
+  const n = Math.round(a * 100) - Math.round(b * 100);
+  return `${n} point${n === 1 ? '' : 's'}`;
+};
+
+const returns = (c) => ({
+  label: `Return, ${c.name}`,
+  value: c.fullRoas.toFixed(1) + 'x',
+  gap: c.roi < 0 ? 'Below break-even' : '',
+  color: 'fees',
+  bars: [
+    ['Return', c.fullRoas.toFixed(1) + 'x', c.fullRoas],
+    ['Break-even', c.breakEven.toFixed(1) + 'x', c.breakEven],
+  ],
+});
+
 function findings(projects, campaigns, s) {
   const out = [];
   const eur = (n) => '€' + Math.round(n).toLocaleString('en-GB');
@@ -341,6 +358,16 @@ function findings(projects, campaigns, s) {
             (need
               ? `Prices would need to rise ${Math.ceil(up * 100 - 1e-9)}% at the same workload to reach the target.`
               : 'No price reaches the target at this platform fee.'),
+          figure: {
+            label: `Margin, ${c.name}`,
+            value: pc(c.margin),
+            gap: `${points(s.target, c.margin)} below target`,
+            color: 'kept',
+            bars: [
+              ['Now', pc(c.margin), c.margin],
+              ['Target', pc(s.target), s.target],
+            ],
+          },
         });
       });
     const few = projects.filter((p) => p.revisions <= 2);
@@ -354,6 +381,16 @@ function findings(projects, campaigns, s) {
           view: 'production',
           title: 'Heavy revisions go with thinner margins',
           text: `Projects with 4 or more rounds kept ${pct(b.margin)}; those with 2 or fewer kept ${pct(a.margin)}. Consider charging from round 3.`,
+          figure: {
+            label: 'Margin, 4 or more rounds',
+            value: pc(b.margin),
+            gap: `${points(a.margin, b.margin)} lower`,
+            color: 'kept',
+            bars: [
+              ['4 or more rounds', pc(b.margin), b.margin],
+              ['2 or fewer', pc(a.margin), a.margin],
+            ],
+          },
         });
     }
     const top = clients.slice().sort((a, b) => b.revenue - a.revenue)[0];
@@ -363,6 +400,15 @@ function findings(projects, campaigns, s) {
         view: 'clients',
         title: `${top.name} is ${pct(top.revenue / all.revenue)} of revenue`,
         text: `Losing them would remove ${eur(top.revenue)} of billing and ${eur(top.profit)} of profit in this period.`,
+        figure: {
+          label: 'Share of billing',
+          value: pc(top.revenue / all.revenue),
+          color: 'free',
+          bars: [
+            [top.name, eur(top.revenue), top.revenue],
+            ['All other clients', eur(all.revenue - top.revenue), all.revenue - top.revenue],
+          ],
+        },
       });
     if (all.fees / all.revenue > 0.05)
       out.push({
@@ -382,6 +428,7 @@ function findings(projects, campaigns, s) {
         view: 'campaigns',
         title: `${worst.name} campaigns do not pay back`,
         text: `Return is ${worst.fullRoas.toFixed(1)}x after creative cost; break-even is ${worst.breakEven.toFixed(1)}x at a ${pct(s.gross)} product margin.`,
+        figure: returns(worst),
       });
     if (best.roi > 0 && ch.length > 1)
       out.push({
@@ -389,6 +436,7 @@ function findings(projects, campaigns, s) {
         view: 'campaigns',
         title: `${best.name} returns the most`,
         text: `${best.fullRoas.toFixed(1)}x after creative cost. Raise budget in small steps, since returns usually fall as spend grows.`,
+        figure: returns(best),
       });
   }
   const order = { bad: 0, warn: 1, good: 2, info: 3 };

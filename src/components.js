@@ -105,4 +105,14 @@ export function trend(ser, upGood = true) {
 export const mini = (cls, name, value, note, art) =>
   `<div class="mini ${cls}"><span>${name}</span><strong>${value}</strong>${note}${art}</div>`;
 
+/* A result beside what it is measured against. */
+export function gauge({ label, value, gap, color, bars }) {
+  const top = Math.max(...bars.map((b) => b[2])) || 1;
+  return `<div class="gauge" style="--c:var(--${color})"><span>${esc(label)}</span><strong>${value}</strong>${gap ? `<p class="trend"><span class="down"><i aria-hidden="true">↓</i>${gap}</span></p>` : ''}<dl>${bars.map(([n, t, v]) => `<div><dt>${esc(n)}</dt><dd>${t}</dd><i style="width:${(Math.max(0, v) / top) * 100}%"></i></div>`).join('')}</dl></div>`;
+}
+
+/* Colours the part of a slider to the left of its handle. */
+export const fill = (el) =>
+  el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min || 1));
+
 export const LEVEL = { bad: 'Fix', warn: 'Watch', good: 'Working', info: 'Note' };

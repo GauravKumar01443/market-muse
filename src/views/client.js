@@ -1,7 +1,7 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
-import { legend, strip, table } from '../components.js';
+import { fill, legend, strip, table } from '../components.js';
 import { state } from '../state.js';
 
 export function clientPage(projects, campaigns, name) {
@@ -86,6 +86,7 @@ export function clientPage(projects, campaigns, name) {
           rate: settings.rate,
         });
       const run = () => {
+        ['#wP', '#wR', '#wH'].forEach((id) => fill($(id)));
         w.price = +$('#wP').value / 100;
         w.rounds = +$('#wR').value;
         w.hours = +$('#wH').value;

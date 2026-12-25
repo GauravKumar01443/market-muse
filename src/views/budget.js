@@ -4,7 +4,7 @@ import { budgetChart } from '../charts.js';
 import { empty, frame, heading, learn, table } from '../components.js';
 import { esc, eur } from '../format.js';
 import { render } from '../app.js';
-import { state, within } from '../state.js';
+import { saveWork, state, within } from '../state.js';
 
 export function budget({ campaigns }) {
   const g = state.settings.gross;
@@ -15,10 +15,14 @@ export function budget({ campaigns }) {
   const brands = [...new Set(campaigns.map((x) => x.client))].sort(
     (a, b) => (chOf(b) > 1) - (chOf(a) > 1) || spendOf(b) - spendOf(a),
   );
+  /* the saved choice is a client, so it survives a new spelling or hidden names */
+  const saved = P.client_id && campaigns.find((x) => x.client_id === P.client_id);
+  if (saved) P.brand = saved.client;
   if (!brands.includes(P.brand)) {
     P.brand = brands[0];
     P.total = null;
   }
+  P.client_id = campaigns.find((x) => x.client === P.brand).client_id ?? null;
   campaigns = campaigns.filter((x) => x.client === P.brand);
   const now = spendOf(P.brand);
   const total = P.total == null ? now : P.total;
@@ -27,8 +31,10 @@ export function budget({ campaigns }) {
   const wireBrand = () => {
     $('#pBrand').onchange = (e) => {
       P.brand = e.target.value;
+      P.client_id = null;
       P.total = null;
       render();
+      saveWork();
       $('#pBrand').focus();
     };
   };
@@ -159,6 +165,7 @@ export function budget({ campaigns }) {
         P.cap = +$('#pCap').value;
         P.b = +$('#pB').value;
         render();
+        saveWork();
         $(id).focus();
       };
       ['#pTotal', '#pCap', '#pB'].forEach((id) => ($(id).onchange = () => upd(id)));

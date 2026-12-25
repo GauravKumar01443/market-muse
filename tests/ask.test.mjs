@@ -110,13 +110,13 @@ test('a failed or empty AI reply gives no answer', async () => {
 });
 test('limits come from the settings, and a bad value never means unlimited', () => {
   const from = (o) => limits((k) => o[k]);
-  assert.deepEqual(from({}), { total: 100, visitor: 20 });
+  assert.deepEqual(from({}), { total: 10, visitor: 5 });
   assert.deepEqual(from({ ASK_DAILY_LIMIT: '40', ASK_DAILY_LIMIT_PER_VISITOR: '0' }), {
     total: 40,
     visitor: 0,
   });
   for (const v of ['', ' ', 'lots', '-5', '1.5', 'Infinity', 'NaN'])
-    assert.equal(from({ ASK_DAILY_LIMIT: v }).total, 100, v);
+    assert.equal(from({ ASK_DAILY_LIMIT: v }).total, 10, v);
 });
 test('addresses are not stored', async () => {
   const s = memory();

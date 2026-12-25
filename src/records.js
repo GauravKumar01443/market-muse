@@ -2,7 +2,7 @@ import * as E from './engine.js';
 import * as Sample from './sample.js';
 import { $ } from './dom.js';
 import { LABELS, esc } from './format.js';
-import { apply, change, isOwn, save, state } from './state.js';
+import { clearAll, importRows, isOwn, putRow, removeRow, save, state } from './state.js';
 import { render } from './app.js';
 
 const say = (t, err) => {
@@ -53,12 +53,13 @@ async function importFiles(files) {
       lines.push(`${f.name}: skipped.`);
       continue;
     }
-    if (!change(r.kind, r.rows)) {
-      bad = true;
-      lines.push(NOSAVE);
-    }
     state.period = 'all';
-    lines.push(`${f.name}: ${r.rows.length} ${r.kind} imported.`, ...r.notes);
+    if (importRows(r.kind, r.rows))
+      lines.push(`${f.name}: ${r.rows.length} ${r.kind} imported.`, ...r.notes);
+    else {
+      bad = true;
+      lines.push(`${f.name}: ${NOSAVE}`);
+    }
   }
   render();
   say(lines.join('\n'), bad);
@@ -102,9 +103,10 @@ export function wireData() {
   if ($('#reset'))
     $('#reset').onclick = () => {
       if (!confirm('Delete all your projects and campaigns? This cannot be undone.')) return;
-      apply({ settings: state.settings });
-      save();
+      clearAll(state.settings);
+      const ok = save(true);
       render(true);
+      if (!ok) say(NOSAVE, true);
     };
 }
 
@@ -132,7 +134,7 @@ function edit(kind, i) {
           .filter(Boolean),
       ),
     ].sort();
-  editing = { kind, i };
+  editing = { kind, id: r && r.id };
   $('#recTitle').textContent = (r ? 'Edit ' : 'Add ') + one;
   $('#recSave').textContent = r ? 'Save changes' : `Add ${one}`;
   $('#recDelete').hidden = !r;
@@ -170,12 +172,12 @@ function edit(kind, i) {
 
 $('#recForm').onsubmit = (ev) => {
   ev.preventDefault();
-  const { kind, i } = editing;
+  const { kind, id } = editing;
   const raw = Object.fromEntries(new FormData(ev.target));
   const num = {};
   for (const [k, v] of Object.entries(raw))
     if (k !== 'paid' || v !== '') num[k] = E.TEXT.has(k) ? v : v === '' ? NaN : Number(v);
-  const old = i < 0 ? {} : state[kind][i];
+  const old = state[kind].find((r) => id && r.id === id) || {};
   for (const c of ['source_currency', 'source_rate']) if (old[c] != null) num[c] = old[c];
   const { row, errors } = E.readRow(kind, num);
   errors.push(...E.check(kind, row));
@@ -185,29 +187,21 @@ $('#recForm').onsubmit = (ev) => {
     $('#recErr').textContent = errors.join('\n');
     return;
   }
-  const rows =
-    i < 0
-      ? isOwn()
-        ? [...state[kind], row]
-        : [row]
-      : state[kind].map((r, n) => (n === i ? row : r));
-  const ok = change(kind, rows);
+  const ok = putRow(kind, row, id);
   $('#record').close();
   render();
-  say(ok ? (i < 0 ? 'Added ' : 'Saved ') + row[kind.slice(0, -1)] + '.' : NOSAVE, !ok);
+  say(ok ? (id ? 'Saved ' : 'Added ') + row[kind.slice(0, -1)] + '.' : NOSAVE, !ok);
 };
 
 $('#recCancel').onclick = () => $('#record').close();
 
 $('#recDelete').onclick = () => {
-  const { kind, i } = editing;
-  const name = state[kind][i][kind.slice(0, -1)];
+  const { kind, id } = editing;
+  const old = state[kind].find((r) => r.id === id);
+  const name = old ? old[kind.slice(0, -1)] : 'the record';
   if (!confirm(`Delete “${name}”? This cannot be undone.`)) return;
-  change(
-    kind,
-    state[kind].filter((_, n) => n !== i),
-  );
+  const ok = removeRow(kind, id);
   $('#record').close();
   render();
-  say(`Deleted ${name}.`);
+  say(ok ? `Deleted ${name}.` : NOSAVE, !ok);
 };

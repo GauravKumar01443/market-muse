@@ -1,7 +1,7 @@
 import * as views from './views/index.js';
 import { $ } from './dom.js';
 import { MONTHS } from './format.js';
-import { account, isOwn, rows, save, state } from './state.js';
+import { account, isOwn, refresh, rows, save, state } from './state.js';
 import { pill } from './components.js';
 import { toTop } from './scroll.js';
 import { tip } from './tooltip.js';
@@ -68,10 +68,25 @@ export function status() {
   const c = account.text();
   $('#source').textContent = !isOwn()
     ? 'Showing sample data. The clients and results are invented.'
-    : c || 'Showing your data, stored only in this browser.';
+    : state.failed
+      ? 'Your last change is not saved: this browser could not store it. Export your data to keep it.'
+      : [state.notice, c || 'Showing your data, stored only in this browser.']
+          .filter(Boolean)
+          .join(' ');
 }
 
-addEventListener('hashchange', () => render(true));
+addEventListener('hashchange', () => {
+  refresh();
+  render(true);
+});
+
+/* Another tab saved something. A page that is being typed in waits: saving merges both. */
+addEventListener('storage', (ev) => {
+  if (ev.key && ev.key !== 'market-muse-v1') return;
+  const typing = document.activeElement?.closest('main input, main select, main textarea');
+  if (document.querySelector('dialog[open]') || typing) return;
+  if (refresh()) render();
+});
 
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button.rest');

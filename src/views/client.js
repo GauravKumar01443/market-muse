@@ -2,7 +2,7 @@ import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
 import { fill, flow, heading, icon, table, margin, payback } from '../components.js';
-import { state } from '../state.js';
+import { saveWork, state } from '../state.js';
 
 export function clientPage(projects, campaigns, name) {
   const settings = state.settings;
@@ -16,8 +16,10 @@ export function clientPage(projects, campaigns, name) {
   const e = E.economics(ps, settings.rate);
   const due = E.receivables(ps);
   const k = cs.length ? E.campaign(cs, settings.gross) : null;
+  /* kept by client id, so hidden or respelled names still find their own terms */
+  const id = [...ps, ...cs][0].client_id ?? name;
   const w =
-    state.whatIf[name] || (state.whatIf[name] = { price: 0, rounds: 10, hours: 3, direct: false });
+    state.whatIf[id] || (state.whatIf[id] = { price: 0, rounds: 10, hours: 3, direct: false });
   const most = Math.max(0, ...ps.map((r) => r.revisions));
   if (w.rounds > most) w.rounds = most;
   return {
@@ -72,11 +74,13 @@ export function clientPage(projects, campaigns, name) {
       if (k) {
         $('#toBudget').onclick = () => {
           state.plan.brand = name;
+          state.plan.client_id = null;
           state.plan.total = null;
           location.hash = '#budget';
         };
         $('#toReport').onclick = () => {
-          state.report = { kind: 'client', client: name };
+          state.report = { kind: 'client', client: name, client_id: null };
+          saveWork();
           location.hash = '#report';
         };
       }
@@ -112,7 +116,11 @@ export function clientPage(projects, campaigns, name) {
         $('#wStrip').innerHTML = flow(n);
       };
       ['#wP', '#wR', '#wH', '#wD'].forEach((id) => {
-        if ($(id)) $(id).oninput = run;
+        if ($(id))
+          $(id).oninput = () => {
+            run();
+            saveWork();
+          };
       });
       $('#wFit').onclick = () => {
         const b = E.whatIf(ps, {
@@ -131,6 +139,7 @@ export function clientPage(projects, campaigns, name) {
         }
         $('#wP').value = up;
         run();
+        saveWork();
       };
       run();
     },

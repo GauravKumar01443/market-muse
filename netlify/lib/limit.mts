@@ -22,7 +22,7 @@ export function limits(get: (name: string) => string | undefined): Limits {
     const n = Number(raw);
     return raw && Number.isInteger(n) && n >= 0 ? n : fallback;
   };
-  return { total: read('ASK_DAILY_LIMIT', 100), visitor: read('ASK_DAILY_LIMIT_PER_VISITOR', 20) };
+  return { total: read('ASK_DAILY_LIMIT', 10), visitor: read('ASK_DAILY_LIMIT_PER_VISITOR', 5) };
 }
 
 /* Addresses are stored only as a hash that changes every day. */

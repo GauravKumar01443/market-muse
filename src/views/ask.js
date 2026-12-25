@@ -59,6 +59,7 @@ export function ask({ projects, campaigns }) {
               if (m.brand)
                 a.onclick = () => {
                   state.plan.brand = m.brand;
+                  state.plan.client_id = null;
                   state.plan.total = null;
                 };
               d.append(a);

@@ -1,7 +1,7 @@
 import * as E from '../engine.js';
 import { $ } from '../dom.js';
 import { esc, eur, mon, money, pct, x1 } from '../format.js';
-import { isOwn, state } from '../state.js';
+import { isOwn, recordReport, saveWork, state } from '../state.js';
 import { findingList, flow, learn, table, margin, payback } from '../components.js';
 import { render } from '../app.js';
 
@@ -9,7 +9,10 @@ export function report({ projects, campaigns }) {
   const settings = state.settings;
   const R = state.report;
   const brands = [...new Set(campaigns.map((x) => x.client))].sort();
+  const saved = R.client_id && campaigns.find((x) => x.client_id === R.client_id);
+  if (saved) R.client = saved.client;
   if (!brands.includes(R.client)) R.client = brands[0] || '';
+  R.client_id = campaigns.find((x) => x.client === R.client)?.client_id ?? null;
   const used = [...new Set([...projects, ...campaigns].map((r) => r.month))].sort();
   const span = used.length
     ? used.length > 1
@@ -140,13 +143,16 @@ export function report({ projects, campaigns }) {
     wire() {
       $('#rKind').onchange = (e) => {
         R.kind = e.target.value;
+        saveWork();
         render();
         $('#rKind').focus();
       };
       if ($('#rClient'))
         $('#rClient').onchange = (e) => {
           R.client = e.target.value;
+          R.client_id = null;
           render();
+          saveWork();
           $('#rClient').focus();
         };
       const q = state.quote;
@@ -159,6 +165,11 @@ export function report({ projects, campaigns }) {
           )
         )
           return;
+        recordReport(
+          R.kind,
+          R.kind === 'client' ? R.client_id : null,
+          $('.report h1')?.textContent.trim() || '',
+        );
         window.print();
       };
       if (R.kind === 'quote' && q) {
@@ -210,7 +221,13 @@ export function report({ projects, campaigns }) {
             </section>
             <p class="note">Price in euros, excluding VAT.</p>`;
         };
-        ['uClient', 'uTitle', 'uPrice', 'uDays'].forEach((id) => ($('#' + id).oninput = draw));
+        ['uClient', 'uTitle', 'uPrice', 'uDays'].forEach(
+          (id) =>
+            ($('#' + id).oninput = () => {
+              draw();
+              saveWork();
+            }),
+        );
         draw();
       }
     },

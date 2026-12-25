@@ -56,14 +56,15 @@ Accounts and Claude need Netlify and stay off locally. Everything else works.
 
 ## Structure
 
-| Path                           | What it holds                                     |
-| ------------------------------ | ------------------------------------------------- |
-| `src/engine.js`                | Calculations, budget planner, CSV parsing. No DOM |
-| `src/views/`                   | One file per page                                 |
-| `src/charts.js`                | SVG charts                                        |
-| `src/state.js`, `src/cloud.js` | Local data, accounts and saving                   |
-| `netlify/`                     | Functions for saved data and questions            |
-| `tests/`                       | Calculations and storage rules                    |
+| Path                           | What it holds                                             |
+| ------------------------------ | --------------------------------------------------------- |
+| `src/engine.js`                | Calculations, budget planner, CSV parsing. No DOM         |
+| `src/views/`                   | One file per page                                         |
+| `src/charts.js`                | SVG charts                                                |
+| `src/state.js`, `src/cloud.js` | Local data, accounts and saving                           |
+| `src/model.js`                 | Records, ids and links ([data model](docs/data-model.md)) |
+| `netlify/`                     | Functions for saved data and questions                    |
+| `tests/`                       | Calculations and storage rules                            |
 
 Plain JavaScript with no framework: the app is a set of pages over one small state object, and esbuild bundles it.
 
@@ -71,4 +72,4 @@ Plain JavaScript with no framework: the app is a set of pages over one small sta
 
 Import the repository in Netlify; `netlify.toml` has the settings. Turn on Identity for accounts. Questions use Netlify AI Gateway, which starts working after the first production deploy and uses Netlify credits.
 
-Questions are counted on the server. The defaults are 100 a day for the site and 20 for each visitor, plus 6 a minute; set `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` to change the daily numbers. If the count cannot be saved, the question is not sent.
+Questions are counted on the server. The defaults are 10 a day for the site and 5 for each visitor, chosen to stay inside Netlify's free monthly credits, plus 6 a minute; set `ASK_DAILY_LIMIT` and `ASK_DAILY_LIMIT_PER_VISITOR` to change the daily numbers. If the count cannot be saved, the question is not sent.

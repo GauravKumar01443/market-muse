@@ -3,7 +3,8 @@ import { $ } from '../dom.js';
 import { empty, frame, heading, learn, legend, strip, table, margin } from '../components.js';
 import { esc, eur, mon, money, pct } from '../format.js';
 import { revisionChart } from '../charts.js';
-import { state } from '../state.js';
+import { newId } from '../model.js';
+import { saveWork, state } from '../state.js';
 
 export function production({ projects }) {
   if (!projects.length) return { html: empty('projects') };
@@ -116,6 +117,8 @@ export function production({ projects }) {
             const units = num('#qUnits');
             const rev = num('#qRev');
             state.quote = {
+              id: newId(),
+              created_at: new Date().toISOString(),
               type: $('#qType').value,
               units,
               revisions: rev,
@@ -131,6 +134,7 @@ export function production({ projects }) {
               days: 14,
             };
             state.report.kind = 'quote';
+            saveWork();
             location.hash = '#report';
           };
       };

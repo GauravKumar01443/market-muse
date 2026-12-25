@@ -2,6 +2,7 @@ import * as views from './views/index.js';
 import { $ } from './dom.js';
 import { MONTHS } from './format.js';
 import { account, isOwn, rows, save, state } from './state.js';
+import { pill } from './components.js';
 import { tip } from './tooltip.js';
 
 let current;
@@ -36,7 +37,14 @@ export function render(focus) {
   tip();
   current = views[name](d, sub);
   $('#view').className = 'v-' + name;
-  $('#view').innerHTML = current.html;
+  $('#view').innerHTML =
+    (name === 'report'
+      ? ''
+      : pill(
+          name,
+          { home: 'For creative studios', method: 'How it works' }[name] ||
+            name[0].toUpperCase() + name.slice(1),
+        )) + current.html;
   const tab = $('#nav [aria-current]');
   if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 60;
   if (current.draw) current.draw();

@@ -52,7 +52,7 @@ export function overview({ projects, campaigns, prev }) {
       ([k, v, d], i) =>
         `<div><dt>${k}</dt><dd>${v}</dd>${d}<small>${kpiNote[i]}</small>${area(
           ms.map((m) => [m.revenue, m.profit, m.margin || 0, m.earnedPerHour || 0][i]),
-          ['line', 'kept', 'kept', 'line'][i],
+          ['free', 'kept', 'fees', 'tools'][i],
           ms.map(
             (m) =>
               mon(m.name) +
@@ -90,7 +90,7 @@ export function overview({ projects, campaigns, prev }) {
         <section>
           <h2>Billed and kept by month</h2>
           <ul class="legend">
-            <li><i class="k-line"></i>Billed</li>
+            <li><i class="k-free"></i>Billed</li>
             <li><i class="k-kept"></i>Profit</li>
           </ul>
           <div class="chart" id="c1"></div>
